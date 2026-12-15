@@ -4,7 +4,7 @@ This guide covers all methods for installing the Pool Chemistry integration.
 
 ## Prerequisites
 
-- Home Assistant 2024.1.0 or newer
+- Home Assistant 2025.2.0 or newer
 - Source sensors for pool water chemistry readings (temperature, pH, chlorine, etc.)
 
 ## Installation Methods
@@ -133,7 +133,7 @@ After initial setup, configure additional options:
 
 ### Target Chemistry Values
 
-Set your desired target values for dosing calculations:
+Use the pool’s number entities to set targets for dosing calculations.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -180,7 +180,7 @@ Enable or disable individual dosing sensors based on your needs.
 
 1. Verify source sensor units (especially temperature)
 2. Check that pool volume is in gallons
-3. Review target values in options
+3. Review target values on the pool’s number entities
 
 ### Getting Diagnostics
 
