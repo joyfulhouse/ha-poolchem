@@ -21,7 +21,7 @@ Common problems with Pool Chem and how to resolve them.
 
 1. Verify source sensor units — temperature must be in °C or °F; concentrations must be in ppm.
 2. Confirm pool volume is in gallons, not liters.
-3. Review target chemistry values in the options flow.
+3. Review target chemistry values on the pool’s number entities.
 4. Cross-check with the formulas in [CHEMISTRY.md](CHEMISTRY.md).
 
 ### Dosing Sensors Missing

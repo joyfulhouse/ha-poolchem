@@ -78,9 +78,9 @@ Individual dosing sensors can be enabled or disabled to match the chemicals you 
 
 ## Reconfiguration
 
-To change pool configuration (name, volume, type, surface, or sensor mappings), delete the
-integration entry and re-add it. Target values and chemical types can be changed at any time
-through the options flow without re-adding.
+Use **Reconfigure** from the entry menu for pool details and sensor mappings. Adjust
+targets with the pool’s number entities. Use **Configure** for chemical types and
+dosing sensor toggles.
 
 ## Advanced Options
 

@@ -30,7 +30,7 @@ Assistant wrapper around it.
 
 ## Prerequisites
 
-- Home Assistant 2024.1.0 or newer
+- Home Assistant 2025.2.0 or newer
 - Source sensors for water chemistry readings (temperature, pH, free chlorine, total alkalinity, calcium hardness)
 
 ## Installation
@@ -55,7 +55,7 @@ pH, free chlorine (FC), total alkalinity (TA), and calcium hardness (CH).
 **Step 3 — Optional Sensors:** optionally map sensors for cyanuric acid (CYA/stabilizer), salt
 (saltwater pools), total dissolved solids (TDS), and borates.
 
-**Options (post-setup):** target chemistry values (pH, FC, TA, CH, CYA, salt), chemical types
+Set chemistry targets using the pool’s number entities. Change chemical types
 (acid concentration, chlorine source), and per-sensor enable/disable toggles. Access via
 **Settings → Devices & Services → Pool Chem → Configure**.
 

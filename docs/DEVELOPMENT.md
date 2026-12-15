@@ -65,5 +65,5 @@ decisions. All chemistry calculations live in
 
 1. Update `version` in `custom_components/poolchem/manifest.json` and `pyproject.toml`.
 2. Add a new entry to `CHANGELOG.md`.
-3. Create and push a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-4. GitHub Actions publishes the release.
+3. Merge the reviewed PR after validation. Verify the merged commit and its checks.
+4. Tag that commit and publish a GitHub release using the verified tag. HACS uses the source archive.
