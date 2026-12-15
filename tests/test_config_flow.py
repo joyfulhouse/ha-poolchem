@@ -329,12 +329,17 @@ async def test_options_flow_preserves_existing_settings(
     assert result["step_id"] == "chemicals"
     result = await flow.async_configure(result["flow_id"], user_input={})
     assert result["step_id"] == "dosing_sensors"
+    # A number entity can update the target while the dialog is open.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_TARGET_PH: 7.3}
+    )
+    await hass.async_block_till_done()
     result = await flow.async_configure(
         result["flow_id"], user_input={CONF_ENABLE_DOSE_ACID: False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options[CONF_ENABLE_DOSE_ACID] is False
-    assert entry.options[CONF_TARGET_PH] == 7.6
+    assert entry.options[CONF_TARGET_PH] == 7.3
     assert entry.state is config_entries.ConfigEntryState.LOADED
     assert await hass.config_entries.async_unload(entry.entry_id)

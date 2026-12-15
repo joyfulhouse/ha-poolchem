@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade
 
+- Requires Home Assistant 2025.2 or newer for the Python 3.13 library dependency and the options API.
 - Update through HACS and restart Home Assistant. Existing pools and saved targets need no migration.
 - To roll back, restore v0.1.0 and restart. That version cannot open Options on newer Home Assistant releases.
 
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Saving Options preserves target changes made with number entities while the dialog was open.
 - Options flow no longer assigns `config_entry` in `__init__` (read-only in current Home Assistant).
 - Coordinator tests set the config entry up through Home Assistant instead of calling the
   coordinator directly, matching the `async_config_entry_first_refresh` contract.

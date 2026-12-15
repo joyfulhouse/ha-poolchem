@@ -423,8 +423,6 @@ class OptionsFlowHandler(OptionsFlow):
         user_input: dict[str, Any] | None = None,  # noqa: ARG002
     ) -> ConfigFlowResult:
         """Redirect to chemicals step (targets are now number entities)."""
-        # self.config_entry is provided by Home Assistant once the flow starts
-        self._data = dict(self.config_entry.options)
         return await self.async_step_chemicals()
 
     async def async_step_chemicals(
@@ -470,8 +468,10 @@ class OptionsFlowHandler(OptionsFlow):
     ) -> ConfigFlowResult:
         """Configure which dosing sensors to enable."""
         if user_input is not None:
-            self._data.update(user_input)
-            return self.async_create_entry(title="", data=self._data)
+            # Target sliders can change while the options dialog is open.
+            return self.async_create_entry(
+                title="", data={**self.config_entry.options, **self._data, **user_input}
+            )
 
         current = self.config_entry.options
         is_saltwater = self.config_entry.data.get(CONF_POOL_TYPE) == PoolType.SALTWATER
