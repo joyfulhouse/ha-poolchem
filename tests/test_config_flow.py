@@ -20,6 +20,7 @@ from custom_components.poolchem.const import (
     CONF_SALT_ENTITY,
     CONF_SURFACE_TYPE,
     CONF_TA_ENTITY,
+    CONF_TARGET_PH,
     CONF_TEMP_ENTITY,
     CONF_VOLUME_GALLONS,
     DEFAULT_ACID_TYPE,
@@ -305,3 +306,35 @@ async def test_reconfigure_flow(
     assert entry.data[CONF_SALT_ENTITY] == "sensor.pool_salt"
     # Options should be preserved
     assert entry.options[CONF_ACID_TYPE] == DEFAULT_ACID_TYPE
+
+
+async def test_options_flow_preserves_existing_settings(
+    hass: HomeAssistant,
+    mock_config_entry_data: dict[str, object],
+    mock_source_entities: None,
+) -> None:
+    """Open Options for an existing pool, edit a toggle and preserve its targets."""
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=mock_config_entry_data,
+        options={CONF_TARGET_PH: 7.6, CONF_ENABLE_DOSE_ACID: True},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    flow = hass.config_entries.options
+    result = await flow.async_init(entry.entry_id)
+    assert result["step_id"] == "chemicals"
+    result = await flow.async_configure(result["flow_id"], user_input={})
+    assert result["step_id"] == "dosing_sensors"
+    result = await flow.async_configure(
+        result["flow_id"], user_input={CONF_ENABLE_DOSE_ACID: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options[CONF_ENABLE_DOSE_ACID] is False
+    assert entry.options[CONF_TARGET_PH] == 7.6
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert await hass.config_entries.async_unload(entry.entry_id)
