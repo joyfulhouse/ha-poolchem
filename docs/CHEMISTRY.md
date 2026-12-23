@@ -95,6 +95,11 @@ Lowering pH requires acid. The amount depends on:
 - Total alkalinity (higher TA = more acid needed)
 - Borates (if present, affect buffering)
 
+The formula comes from PoolMath, which says it is only approximately correct at pH 7.2-7.8,
+TA 80-120 and borates near zero. Add acid in steps and retest. There is no acid dose when pH is
+outside 6-9, TA is above 500 ppm or borates are above 200 ppm, because such readings are likely
+a sensor fault, or when a mapped borates sensor has no reading.
+
 The acid dose is 0 when pH is at or below target. The integration does not recommend a
 chemical to raise pH.
 
@@ -134,7 +139,8 @@ Ounces = (Target TA - Current TA) × Pool Gallons × 0.000235
 
 ### Calcium Hardness Adjustment
 
-Raising CH uses calcium chloride.
+Raising CH uses calcium chloride dihydrate (77-80% flake). Anhydrous calcium chloride (94-97%)
+is stronger: use about 25% less.
 
 **Formula:**
 ```
@@ -175,6 +181,9 @@ Borates (typically from boric acid or borax) provide:
 - pH buffering (reduces pH drift)
 - Algae inhibition
 - Softer feel
+
+The borates dose is for borax, which raises pH strongly. The `notes` attribute gives the muriatic
+acid needed to offset it.
 
 When borates are present, they affect pH adjustment calculations. The integration accounts for this if a borates sensor is configured.
 

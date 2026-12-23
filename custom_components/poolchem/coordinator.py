@@ -43,6 +43,10 @@ from pypoolchem.dosing.calculator import DosingResult
 from pypoolchem.dosing.chemicals import get_chemical
 
 from .const import (
+    ACID_DOSE_MAX_BORATES,
+    ACID_DOSE_MAX_PH,
+    ACID_DOSE_MAX_TA,
+    ACID_DOSE_MIN_PH,
     ACID_DRY_ACID,
     ACID_MURIATIC_14_5,
     ACID_MURIATIC_28_3,
@@ -516,11 +520,21 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         """Calculate dosing recommendations."""
         volume = self.pool_volume
 
+        # Without a borates sensor, assume the pool has none. If one is mapped but
+        # has no reading, the acid dose is unknown.
+        acid_borates = borates
+        if borates is None and not self._entity_map.get(CONF_BORATES_ENTITY):
+            acid_borates = DEFAULT_BORATES
+
         # pH/Acid dose
         if (
             self._is_dose_enabled(CONF_ENABLE_DOSE_ACID, DEFAULT_ENABLE_DOSE_ACID)
             and ph is not None
+            and ACID_DOSE_MIN_PH <= ph <= ACID_DOSE_MAX_PH
             and ta is not None
+            and ta <= ACID_DOSE_MAX_TA
+            and acid_borates is not None
+            and acid_borates <= ACID_DOSE_MAX_BORATES
         ):
             try:
                 temp = temp_f or 80  # Default temp if not available
@@ -530,7 +544,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     pool_gallons=volume,
                     total_alkalinity=ta,
                     temperature_f=temp,
-                    borates=borates or DEFAULT_BORATES,
+                    borates=acid_borates,
                     chemical_type=self._get_acid_chemical_type(),
                 )
             except Exception as err:

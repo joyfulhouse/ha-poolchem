@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dose values change a lot.** Recheck any automation, notification or dashboard that uses them.
   Test the water before dosing, and follow the product label.
 - Existing pools and targets need no migration. If you dose with dry acid, cal-hypo, dichlor or
-  trichlor, Home Assistant may ask what to do about the changed unit in long-term statistics.
+  trichlor, Home Assistant pauses long-term statistics for that sensor until you accept the new unit
+  under Settings > System > Repairs.
 
 ### Fixed
 
@@ -30,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `amount_volume` attribute is in cups. It held fluid ounces labelled as cups. Trichlor no longer
   has this attribute, because its volume is not known.
 - NaN, infinite and negative source values are ignored.
+- There is no acid dose when pH is outside 6-9, total alkalinity is above 500 ppm, borates are
+  above 200 ppm, or a mapped borates sensor is offline. A faulty reading could otherwise recommend
+  gallons of acid.
+- The borates dose now has a note with the muriatic acid that borax needs to offset its pH rise.
+- `input_number` helpers can be selected as sources, as documented.
 - The device page shows the right version and links to this repository.
 
 ## [0.1.1] - 2026-12-14

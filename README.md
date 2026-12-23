@@ -81,6 +81,7 @@ Pool Chem works with any sensor entity. Tested source integrations include:
 | `sensor.{pool}_calcium_dose` | Calcium chloride to raise CH (oz) |
 | `sensor.{pool}_stabilizer_dose` | CYA needed to reach target (oz) — needs a CYA sensor |
 | `sensor.{pool}_salt_dose` | Salt needed — saltwater pools with a salt sensor only (lbs) |
+| `sensor.{pool}_borates_dose` | Borax needed to raise borates (oz), off by default. Borax raises pH: the `notes` attribute gives the acid to add with it |
 
 ### Water Balance Thresholds
 

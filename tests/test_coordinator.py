@@ -76,8 +76,8 @@ async def test_coordinator_calculates_lsi(
 
     assert coordinator.data is not None
     assert coordinator.data.lsi is not None
-    # LSI should also be reasonable
-    assert -2.0 < coordinator.data.lsi < 2.0
+    # 7.5 + TF 0.7 + CF (log10(300) - 0.4) + AF log10(CYA-corrected TA) - 12.1
+    assert coordinator.data.lsi == pytest.approx(0.0, abs=0.05)
 
 
 async def test_coordinator_calculates_fc_cya_ratio(
@@ -177,7 +177,8 @@ async def test_coordinator_calculates_doses(
 
     # Should have chlorine dose recommendation (FC 2 -> 5)
     assert coordinator.data.dose_chlorine is not None
-    assert coordinator.data.dose_chlorine.amount > 0
+    # 3 ppm in 15,000 gal is 170 g of chlorine: 46 fl oz at 125 g/L
+    assert coordinator.data.dose_chlorine.amount == pytest.approx(46, rel=0.02)
 
 
 async def test_coordinator_updates_on_state_change(
@@ -285,7 +286,7 @@ async def test_acid_dose_size_and_direction(
     coordinator = await async_setup_coordinator(hass, entry)
 
     # Closed-system carbonate chemistry for pH 7.8 -> 7.5 at TA 80 in 15,000 gal
-    # needs 10.6 fl oz of 31.45% acid at CYA 0, and 13.9 fl oz at CYA 40.
+    # needs about 10.6 fl oz of 31.45% acid at CYA 0, and 13.9 at CYA 40.
     assert coordinator.data.dose_acid is not None
     assert 10.6 < coordinator.data.dose_acid.amount < 13.9
 
@@ -293,3 +294,38 @@ async def test_acid_dose_size_and_direction(
     await coordinator.async_refresh()
     assert coordinator.data.dose_acid is not None
     assert coordinator.data.dose_acid.amount == 0
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "value", "has_dose"),
+    [
+        ("sensor.pool_ph", "9", True),
+        ("sensor.pool_ph", "9.1", False),
+        ("sensor.pool_ph", "14", False),
+        ("sensor.pool_ph", "78", False),
+        ("sensor.pool_ph", "0", False),
+        ("sensor.pool_ta", "500", True),
+        ("sensor.pool_ta", "8000", False),
+        ("sensor.pool_ta", "nan", False),
+        ("sensor.pool_borates", "50", True),
+        ("sensor.pool_borates", "5000", False),
+        ("sensor.pool_borates", STATE_UNAVAILABLE, False),
+    ],
+)
+async def test_no_acid_dose_from_a_faulty_reading(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+    entity_id: str,
+    value: str,
+    has_dose: bool,
+) -> None:
+    """An implausible reading must not recommend gallons of acid."""
+    hass.states.async_set("sensor.pool_ph", "7.8")
+    hass.states.async_set(entity_id, value)
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+
+    data = (await async_setup_coordinator(hass, entry)).data
+
+    assert (data.dose_acid is not None) is has_dose
