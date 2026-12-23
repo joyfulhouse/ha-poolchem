@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 import logging
+import math
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -39,6 +40,7 @@ from pypoolchem import (
     calculate_salt_dose,
 )
 from pypoolchem.dosing.calculator import DosingResult
+from pypoolchem.dosing.chemicals import get_chemical
 
 from .const import (
     ACID_DRY_ACID,
@@ -269,6 +271,16 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         """Return target borates level."""
         return self._get_target(CONF_TARGET_BORATES, DEFAULT_TARGET_BORATES)
 
+    @property
+    def acid_unit(self) -> str:
+        """Return the pypoolchem unit of the configured acid."""
+        return get_chemical(self._get_acid_chemical_type()).unit
+
+    @property
+    def chlorine_unit(self) -> str:
+        """Return the pypoolchem unit of the configured chlorine."""
+        return get_chemical(self._get_chlorine_chemical_type()).unit
+
     def _get_acid_chemical_type(self) -> ChemicalType:
         """Get the configured acid chemical type."""
         acid_type = self._get_option(CONF_ACID_TYPE, DEFAULT_ACID_TYPE)
@@ -334,11 +346,15 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         ta = self._get_numeric(CONF_TA_ENTITY)
         ch = self._get_numeric(CONF_CH_ENTITY)
 
-        # Get optional values with defaults
-        cya = self._get_numeric(CONF_CYA_ENTITY) or DEFAULT_CYA
-        salt = self._get_numeric(CONF_SALT_ENTITY) or DEFAULT_SALT
+        # Balance calculations fall back to defaults when these are missing.
+        # Doses need the actual reading: assuming 0 ppm would recommend a full dose.
+        cya_reading = self._get_numeric(CONF_CYA_ENTITY)
+        salt_reading = self._get_numeric(CONF_SALT_ENTITY)
+        borates_reading = self._get_numeric(CONF_BORATES_ENTITY)
+        cya = cya_reading or DEFAULT_CYA
+        salt = salt_reading or DEFAULT_SALT
         tds = self._get_numeric(CONF_TDS_ENTITY) or DEFAULT_TDS
-        borates = self._get_numeric(CONF_BORATES_ENTITY) or DEFAULT_BORATES
+        borates = borates_reading or DEFAULT_BORATES
 
         # Check if we have enough data for water balance calculations
         can_calculate_balance = all(v is not None for v in [temp_f, ph, ta, ch])
@@ -408,13 +424,23 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             # and lower for SWG pools
             min_ratio = 5.0 if self.is_saltwater else 7.5
             data.fc_is_adequate = data.fc_cya_ratio >= min_ratio
-        elif fc is not None and cya == 0:
+        elif fc is not None and cya_reading is not None:
             # No CYA means any FC is "adequate" but ratio is undefined
             data.fc_cya_ratio = None
             data.fc_is_adequate = fc > 0
 
         # Calculate dosing recommendations
-        self._calculate_doses(data, temp_f, ph, fc, ta, ch, cya, salt, borates)
+        self._calculate_doses(
+            data,
+            temp_f,
+            ph,
+            fc,
+            ta,
+            ch,
+            cya_reading,
+            salt_reading,
+            borates_reading,
+        )
 
         data.errors = errors if errors else None
         return data
@@ -432,6 +458,9 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         try:
             value = float(state.state)
         except (ValueError, TypeError):
+            return None
+
+        if not math.isfinite(value):
             return None
 
         # Check unit of measurement and convert if necessary
@@ -453,9 +482,12 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             return None
 
         try:
-            return float(state.state)
+            value = float(state.state)
         except (ValueError, TypeError):
             return None
+
+        # NaN, infinity and negative values are sensor faults, not readings
+        return value if math.isfinite(value) and value >= 0 else None
 
     def _determine_balance_state(self, csi: float) -> WaterBalanceState:
         """Determine water balance state from CSI using TFP thresholds."""
@@ -477,9 +509,9 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         fc: float | None,
         ta: float | None,
         ch: float | None,
-        cya: float,
-        salt: float,
-        borates: float,
+        cya: float | None,
+        salt: float | None,
+        borates: float | None,
     ) -> None:
         """Calculate dosing recommendations."""
         volume = self.pool_volume
@@ -498,7 +530,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     pool_gallons=volume,
                     total_alkalinity=ta,
                     temperature_f=temp,
-                    borates=borates,
+                    borates=borates or DEFAULT_BORATES,
                     chemical_type=self._get_acid_chemical_type(),
                 )
             except Exception as err:
@@ -552,7 +584,10 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                 _LOGGER.debug("Calcium dose calculation failed: %s", err)
 
         # CYA dose
-        if self._is_dose_enabled(CONF_ENABLE_DOSE_CYA, DEFAULT_ENABLE_DOSE_CYA):
+        if (
+            self._is_dose_enabled(CONF_ENABLE_DOSE_CYA, DEFAULT_ENABLE_DOSE_CYA)
+            and cya is not None
+        ):
             try:
                 data.dose_cya = calculate_cya_dose(
                     current_cya=cya,
@@ -566,6 +601,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         if (
             self._is_dose_enabled(CONF_ENABLE_DOSE_SALT, DEFAULT_ENABLE_DOSE_SALT)
             and self.is_saltwater
+            and salt is not None
         ):
             try:
                 data.dose_salt = calculate_salt_dose(
@@ -577,7 +613,10 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                 _LOGGER.debug("Salt dose calculation failed: %s", err)
 
         # Borates dose
-        if self._is_dose_enabled(CONF_ENABLE_DOSE_BORATES, DEFAULT_ENABLE_DOSE_BORATES):
+        if (
+            self._is_dose_enabled(CONF_ENABLE_DOSE_BORATES, DEFAULT_ENABLE_DOSE_BORATES)
+            and borates is not None
+        ):
             try:
                 data.dose_borates = calculate_borate_dose(
                     current_borates=borates,

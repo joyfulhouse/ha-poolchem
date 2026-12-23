@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.poolchem.const import (
+    CONF_ACID_TYPE,
+    CONF_CHLORINE_TYPE,
     DOMAIN,
     SENSOR_CSI,
     SENSOR_FC_CYA_RATIO,
@@ -16,6 +21,8 @@ from custom_components.poolchem.const import (
     SENSOR_WATER_BALANCE,
     WaterBalanceState,
 )
+
+MANIFEST = json.loads(Path("custom_components/poolchem/manifest.json").read_text())
 
 
 async def test_sensors_created(
@@ -192,6 +199,43 @@ async def test_sensor_device_info(
 
     assert entity is not None
     assert entity.unique_id == f"{entry.entry_id}_{SENSOR_CSI}"
+
+    device = dr.async_get(hass).async_get_device({(DOMAIN, entry.entry_id)})
+    assert device is not None
+    assert device.sw_version == MANIFEST["version"]
+
+
+@pytest.mark.parametrize(
+    ("acid", "chlorine", "unit"),
+    [
+        ("muriatic_31_45", "bleach_12_5", "fl oz"),
+        ("dry_acid", "cal_hypo_65", "oz"),
+        ("dry_acid", "trichlor", "oz"),
+    ],
+)
+async def test_dose_unit_matches_chemical(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+    acid: str,
+    chlorine: str,
+    unit: str,
+) -> None:
+    """Liquids are dosed in fluid ounces and solids in ounces by weight."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=mock_config_entry_data,
+        options={CONF_ACID_TYPE: acid, CONF_CHLORINE_TYPE: chlorine},
+    )
+    entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    for entity_id in ("sensor.test_pool_acid_dose", "sensor.test_pool_chlorine_dose"):
+        state = hass.states.get(entity_id)
+        assert state is not None
+        assert state.attributes["unit_of_measurement"] == unit
 
 
 async def test_saltwater_pool_has_salt_sensor(

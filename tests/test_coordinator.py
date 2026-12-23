@@ -10,6 +10,8 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.poolchem.const import (
+    CONF_ENABLE_DOSE_BORATES,
+    CONF_ENABLE_DOSE_SALT,
     DOMAIN,
     WaterBalanceState,
 )
@@ -225,3 +227,69 @@ async def test_coordinator_minimal_config(
     # CSI/LSI should still work with defaults for optional sensors
     assert coordinator.data.csi is not None
     assert coordinator.data.lsi is not None
+
+
+@pytest.mark.parametrize("cya_state", [STATE_UNAVAILABLE, "nan", "-1"])
+async def test_no_dose_without_a_reading(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data_saltwater: dict[str, Any],
+    cya_state: str,
+) -> None:
+    """A missing reading must not be dosed as if the water contained 0 ppm."""
+    hass.states.async_set("sensor.pool_cya", cya_state)
+    hass.states.async_set("sensor.pool_salt", STATE_UNAVAILABLE)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=mock_config_entry_data_saltwater,  # has no borates sensor
+        options={CONF_ENABLE_DOSE_SALT: True, CONF_ENABLE_DOSE_BORATES: True},
+    )
+    entry.add_to_hass(hass)
+
+    data = (await async_setup_coordinator(hass, entry)).data
+
+    assert data.dose_cya is None
+    assert data.dose_salt is None
+    assert data.dose_borates is None
+    assert data.fc_is_adequate is None
+    # Water balance still falls back to defaults
+    assert data.csi is not None
+
+
+async def test_measured_zero_is_dosed(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+) -> None:
+    """A real 0 ppm reading still produces a dose."""
+    hass.states.async_set("sensor.pool_cya", "0")
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+
+    data = (await async_setup_coordinator(hass, entry)).data
+
+    # 40 ppm in 15,000 US gal is 2271 g of cyanuric acid, or 80.1 oz
+    assert data.dose_cya is not None
+    assert data.dose_cya.amount == pytest.approx(80.1, rel=0.01)
+
+
+async def test_acid_dose_size_and_direction(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+) -> None:
+    """Acid doses are the right size, and never given when pH is already low."""
+    hass.states.async_set("sensor.pool_ph", "7.8")
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+    coordinator = await async_setup_coordinator(hass, entry)
+
+    # Closed-system carbonate chemistry for pH 7.8 -> 7.5 at TA 80 in 15,000 gal
+    # needs 10.6 fl oz of 31.45% acid at CYA 0, and 13.9 fl oz at CYA 40.
+    assert coordinator.data.dose_acid is not None
+    assert 10.6 < coordinator.data.dose_acid.amount < 13.9
+
+    hass.states.async_set("sensor.pool_ph", "7.2")
+    await coordinator.async_refresh()
+    assert coordinator.data.dose_acid is not None
+    assert coordinator.data.dose_acid.amount == 0

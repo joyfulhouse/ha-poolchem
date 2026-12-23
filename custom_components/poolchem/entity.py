@@ -43,5 +43,5 @@ class PoolChemEntity(CoordinatorEntity["PoolChemCoordinator"]):
             manufacturer="pypoolchem",
             model="Virtual Pool",
             sw_version=VERSION,
-            configuration_url="https://github.com/joyfulhouse/homeassistant-poolchem",
+            configuration_url="https://github.com/joyfulhouse/ha-poolchem",
         )

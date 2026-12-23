@@ -75,12 +75,12 @@ Pool Chem works with any sensor entity. Tested source integrations include:
 | `sensor.{pool}_lsi` | Langelier Saturation Index |
 | `sensor.{pool}_water_balance` | State: balanced, slightly_corrosive, slightly_scaling, severely_corrosive, severely_scaling |
 | `sensor.{pool}_fc_cya_ratio` | FC/CYA ratio as a percentage (7.5 %+ recommended) |
-| `sensor.{pool}_acid_dose` | Acid needed to reach target pH (fl oz) |
-| `sensor.{pool}_chlorine_dose` | Chlorine needed to reach target FC (fl oz) |
+| `sensor.{pool}_acid_dose` | Acid needed to lower pH to target (fl oz, or oz by weight for dry acid) |
+| `sensor.{pool}_chlorine_dose` | Chlorine needed to reach target FC (fl oz for liquid, oz by weight for solids) |
 | `sensor.{pool}_baking_soda_dose` | Baking soda needed to raise TA (oz) |
 | `sensor.{pool}_calcium_dose` | Calcium chloride to raise CH (oz) |
-| `sensor.{pool}_stabilizer_dose` | CYA needed to reach target (oz) |
-| `sensor.{pool}_salt_dose` | Salt needed — saltwater pools only (lbs) |
+| `sensor.{pool}_stabilizer_dose` | CYA needed to reach target (oz) — needs a CYA sensor |
+| `sensor.{pool}_salt_dose` | Salt needed — saltwater pools with a salt sensor only (lbs) |
 
 ### Water Balance Thresholds
 

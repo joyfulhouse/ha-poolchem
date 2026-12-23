@@ -75,6 +75,7 @@ async def async_get_config_entry_diagnostics(
                 "ch": coordinator.target_ch,
                 "cya": coordinator.target_cya,
                 "salt": coordinator.target_salt,
+                "borates": coordinator.target_borates,
             },
         },
         "data": None,
@@ -116,6 +117,7 @@ async def async_get_config_entry_diagnostics(
             "dose_calcium",
             "dose_cya",
             "dose_salt",
+            "dose_borates",
         ]:
             dose = getattr(data, dose_name, None)
             if dose is not None:

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Upgrade
+
+- **Dose values change a lot.** Recheck any automation, notification or dashboard that uses them.
+  Test the water before dosing, and follow the product label.
+- Existing pools and targets need no migration. If you dose with dry acid, cal-hypo, dichlor or
+  trichlor, Home Assistant may ask what to do about the changed unit in long-term statistics.
+
+### Fixed
+
+- Acid doses were about 60 times too small. pypoolchem 0.1.1 used water temperature where the
+  formula needs pH. The integration now requires pypoolchem 0.2.0.
+- The acid dose is 0 when pH is below target. It used to show an amount of acid, which would have
+  lowered pH further.
+- Liquid chlorine doses were too small and rise by about 22-28%. Cal-hypo doses rise by about 12%.
+- LSI was 0.4 too high. CSI and the water balance state do not change.
+- Stabilizer, salt and borates doses are unavailable when there is no reading. They used to assume
+  0 ppm and recommend a full dose, including while a mapped sensor was offline.
+- Dry acid and solid chlorine doses use ounces by weight. They were labelled as fluid ounces.
+- The `amount_volume` attribute is in cups. It held fluid ounces labelled as cups. Trichlor no longer
+  has this attribute, because its volume is not known.
+- NaN, infinite and negative source values are ignored.
+- The device page shows the right version and links to this repository.
+
 ## [0.1.1] - 2026-12-14
 
 ### Upgrade
@@ -53,7 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Diagnostics support for troubleshooting.
 
 <!-- Version comparison links -->
-[Unreleased]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.0...v0.1.1
 [0.1.0-rc.3]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.0-rc1...v0.1.0-rc.3
 [0.1.0-rc1]: https://github.com/joyfulhouse/ha-poolchem/releases/tag/v0.1.0-rc1

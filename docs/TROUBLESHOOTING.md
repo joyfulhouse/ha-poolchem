@@ -17,6 +17,11 @@ Common problems with Pool Chem and how to resolve them.
 3. Check the temperature sensor's `unit_of_measurement` attribute — it must be `°C` or `°F`.
 4. Review Home Assistant logs for calculation errors.
 
+### Stabilizer, Salt or Borates Dose Is Unavailable
+
+These doses need a working sensor for that reading. Map one with **Reconfigure**, or turn the
+dose sensor off under **Configure**.
+
 ### Calculations Seem Wrong
 
 1. Verify source sensor units — temperature must be in °C or °F; concentrations must be in ppm.

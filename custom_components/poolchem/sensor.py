@@ -62,6 +62,11 @@ class PoolChemSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[PoolChemData], Any]
     extra_attrs_fn: Callable[[PoolChemData], dict[str, Any]] | None = None
     available_fn: Callable[[PoolChemData], bool] | None = None
+    unit_fn: Callable[[PoolChemCoordinator], str] | None = None
+
+
+# pypoolchem units to the units shown in Home Assistant
+DOSE_UNITS: dict[str, str] = {"fl_oz": "fl oz", "oz": "oz"}
 
 
 def _csi_value(data: PoolChemData) -> float | None:
@@ -292,7 +297,7 @@ DOSING_SENSORS: dict[str, PoolChemSensorEntityDescription] = {
     SENSOR_DOSE_ACID: PoolChemSensorEntityDescription(
         key=SENSOR_DOSE_ACID,
         translation_key="dose_acid",
-        native_unit_of_measurement="fl oz",
+        unit_fn=lambda c: DOSE_UNITS[c.acid_unit],
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:flask-outline",
         value_fn=_make_dose_value_fn("dose_acid"),
@@ -302,7 +307,7 @@ DOSING_SENSORS: dict[str, PoolChemSensorEntityDescription] = {
     SENSOR_DOSE_CHLORINE: PoolChemSensorEntityDescription(
         key=SENSOR_DOSE_CHLORINE,
         translation_key="dose_chlorine",
-        native_unit_of_measurement="fl oz",
+        unit_fn=lambda c: DOSE_UNITS[c.chlorine_unit],
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:water-plus-outline",
         value_fn=_make_dose_value_fn("dose_chlorine"),
@@ -419,6 +424,9 @@ class PoolChemSensor(PoolChemEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        if description.unit_fn is not None:
+            # Liquids are dosed by volume, solids by weight
+            self._attr_native_unit_of_measurement = description.unit_fn(coordinator)
 
     @property
     def native_value(self) -> Any:

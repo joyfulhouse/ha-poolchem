@@ -10,14 +10,14 @@ The CSI is the **primary water balance index** used by this integration. It's ba
 
 **Formula:**
 ```
-CSI = pH + TF + CF + AF - 12.1
+CSI = pH - 11.677 + log10(CH) + log10(CarbAlk) - Ionic - 1412.5 / (T°C + 273.15) + 4.7375
 ```
 
 Where:
-- **pH**: Actual measured pH
-- **TF**: Temperature Factor (based on water temperature)
-- **CF**: Calcium Factor (log10 of calcium hardness)
-- **AF**: Adjusted Alkalinity Factor (accounts for CYA buffering)
+- **CH**: Calcium hardness
+- **CarbAlk**: Total alkalinity less the part contributed by CYA and borates
+- **Ionic**: Ionic strength correction from calcium, alkalinity and salt
+- **T°C**: Water temperature in Celsius
 
 **Interpretation:**
 
@@ -31,14 +31,14 @@ Where:
 
 ### Langelier Saturation Index (LSI)
 
-The LSI is the **traditional water balance index**. It's provided for reference but doesn't account for CYA's effect on effective alkalinity.
+The LSI is the **traditional water balance index**. It's provided for reference. It corrects alkalinity for CYA, but not for borates or salt.
 
 **Formula:**
 ```
-LSI = pH - pHs
+LSI = pH + TF + CF + AF - 12.1
 ```
 
-Where pHs is the pH at saturation, calculated from temperature, TDS, calcium hardness, and total alkalinity.
+Where TF is the temperature factor, CF is log10(calcium hardness) - 0.4, and AF is log10 of the CYA-corrected alkalinity. TDS is not used.
 
 ## FC/CYA Relationship
 
@@ -93,8 +93,10 @@ Lowering pH requires acid. The amount depends on:
 - Current pH and target pH
 - Pool volume
 - Total alkalinity (higher TA = more acid needed)
-- Temperature (affects carbonate chemistry)
 - Borates (if present, affect buffering)
+
+The acid dose is 0 when pH is at or below target. The integration does not recommend a
+chemical to raise pH.
 
 **Supported Acids:**
 | Acid Type | Concentration |
@@ -110,6 +112,8 @@ Raising FC requires chlorine. The amount depends on:
 - Chlorine source strength
 
 **Supported Chlorine Sources:**
+Liquid chlorine is dosed in fluid ounces. The solid products are dosed in ounces by weight.
+
 | Source | Available Chlorine |
 |--------|-------------------|
 | Liquid Bleach | 6%, 8.25%, 10%, 12.5% |
@@ -117,7 +121,7 @@ Raising FC requires chlorine. The amount depends on:
 | Dichlor | ~56% |
 | Trichlor | ~90% |
 
-**Note:** Dichlor and Trichlor also add CYA. This integration calculates the CYA contribution in the notes attribute.
+**Note:** Dichlor and Trichlor also add CYA, and Cal-Hypo also adds calcium. The dose does not account for this.
 
 ### Alkalinity Adjustment
 
@@ -125,7 +129,7 @@ Raising TA uses baking soda (sodium bicarbonate).
 
 **Formula:**
 ```
-Ounces = (Target TA - Current TA) × Pool Gallons × 0.000214
+Ounces = (Target TA - Current TA) × Pool Gallons × 0.000235
 ```
 
 ### Calcium Hardness Adjustment
@@ -134,12 +138,14 @@ Raising CH uses calcium chloride.
 
 **Formula:**
 ```
-Ounces = (Target CH - Current CH) × Pool Gallons × 0.000177
+Ounces = (Target CH - Current CH) × Pool Gallons × 0.000196
 ```
 
 ### Cyanuric Acid Adjustment
 
-Raising CYA uses stabilizer (cyanuric acid).
+Raising CYA uses stabilizer (cyanuric acid). The dose needs a CYA reading: without one the
+sensor is unavailable, because assuming 0 ppm would recommend a full dose. Salt and borates
+work the same way.
 
 **Formula:**
 ```
@@ -152,14 +158,13 @@ Raising salt uses pool salt.
 
 **Formula:**
 ```
-Pounds = (Target Salt - Current Salt) × Pool Gallons × 0.0000834
+Pounds = (Target Salt - Current Salt) × Pool Gallons × 0.00000837
 ```
 
 ## Temperature Effects
 
 Temperature affects:
 - **CSI/LSI calculations**: Higher temperatures increase saturation
-- **pH adjustment**: Warmer water requires slightly more acid
 - **Chlorine effectiveness**: Higher temps reduce chlorine stability
 
 The integration auto-detects temperature units (°C or °F) from the source sensor's `unit_of_measurement` attribute and converts as needed.
