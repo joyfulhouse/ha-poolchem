@@ -366,7 +366,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         if hasattr(self, "_unsubscribe") and self._unsubscribe:
             self._unsubscribe()
             self._unsubscribe = None
-        self._schedule_refresh(None)
+        self._plan_test_check(None)
         await super().async_shutdown()
 
     @callback
@@ -384,7 +384,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         self.hass.async_create_task(self.async_request_refresh())
 
     @callback
-    def _schedule_refresh(self, when: datetime | None) -> None:
+    def _plan_test_check(self, when: datetime | None) -> None:
         """Recalculate at a given time, because a test gets old without any event."""
         if self._cancel_test_timer:
             self._cancel_test_timer()
@@ -415,7 +415,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
 
     def _check_water_test(self, data: PoolChemData, now: datetime) -> ReadingStatus:
         """Check the age of the water test and plan the next check."""
-        self._schedule_refresh(None)
+        self._plan_test_check(None)
         if not self.test_reading_keys:
             return ReadingStatus.OK
         if self.test_time_entity is None:
@@ -425,13 +425,13 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         if tested is None:
             return ReadingStatus.TEST_TIME_INVALID
         if tested > now + TEST_TIME_TOLERANCE:
-            self._schedule_refresh(tested - TEST_TIME_TOLERANCE)
+            self._plan_test_check(tested - TEST_TIME_TOLERANCE)
             return ReadingStatus.TEST_TIME_INVALID
 
         data.test_valid_until = tested + self.max_test_age
         if now >= data.test_valid_until:
             return ReadingStatus.TEST_TOO_OLD
-        self._schedule_refresh(data.test_valid_until)
+        self._plan_test_check(data.test_valid_until)
         return ReadingStatus.OK
 
     async def _async_update_data(self) -> PoolChemData:
