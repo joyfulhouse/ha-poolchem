@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -43,6 +44,8 @@ from .const import (
     CONF_ENABLE_DOSE_CYA,
     CONF_ENABLE_DOSE_SALT,
     CONF_FC_ENTITY,
+    CONF_LIVE_READINGS,
+    CONF_MAX_TEST_AGE_DAYS,
     CONF_PH_ENTITY,
     CONF_POOL_NAME,
     CONF_POOL_TYPE,
@@ -51,6 +54,7 @@ from .const import (
     CONF_TA_ENTITY,
     CONF_TDS_ENTITY,
     CONF_TEMP_ENTITY,
+    CONF_TEST_TIME_ENTITY,
     CONF_VOLUME_GALLONS,
     DEFAULT_ACID_TYPE,
     DEFAULT_CHLORINE_TYPE,
@@ -61,7 +65,10 @@ from .const import (
     DEFAULT_ENABLE_DOSE_CHLORINE,
     DEFAULT_ENABLE_DOSE_CYA,
     DEFAULT_ENABLE_DOSE_SALT,
+    DEFAULT_MAX_TEST_AGE_DAYS,
     DOMAIN,
+    MAX_TEST_AGE_DAYS_LIMIT,
+    TEST_READINGS,
     PoolType,
     SurfaceType,
 )
@@ -69,6 +76,56 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 SOURCE_ENTITY_CONFIG = EntitySelectorConfig(domain=["sensor", "input_number"])
+
+
+def _water_test_schema(current: Mapping[str, Any]) -> vol.Schema:
+    """Return the form for the water test age."""
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_TEST_TIME_ENTITY,
+                description={"suggested_value": current.get(CONF_TEST_TIME_ENTITY)},
+            ): EntitySelector(
+                EntitySelectorConfig(
+                    filter=[
+                        {"domain": "sensor", "device_class": "timestamp"},
+                        {"domain": "input_datetime"},
+                    ]
+                )
+            ),
+            vol.Required(
+                CONF_MAX_TEST_AGE_DAYS,
+                default=current.get(CONF_MAX_TEST_AGE_DAYS, DEFAULT_MAX_TEST_AGE_DAYS),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1,
+                    max=MAX_TEST_AGE_DAYS_LIMIT,
+                    step=1,
+                    mode=NumberSelectorMode.BOX,
+                    unit_of_measurement="days",
+                )
+            ),
+            vol.Optional(
+                CONF_LIVE_READINGS, default=current.get(CONF_LIVE_READINGS, [])
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=TEST_READINGS,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                    translation_key="live_readings",
+                )
+            ),
+        }
+    )
+
+
+def _water_test_options(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Return the options to save. A cleared test time must replace the old one."""
+    return {
+        CONF_TEST_TIME_ENTITY: user_input.get(CONF_TEST_TIME_ENTITY),
+        CONF_MAX_TEST_AGE_DAYS: int(user_input[CONF_MAX_TEST_AGE_DAYS]),
+        CONF_LIVE_READINGS: user_input[CONF_LIVE_READINGS],
+    }
 
 
 class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
@@ -374,13 +431,7 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
         """Handle the dosing sensors enablement step."""
         if user_input is not None:
             self._options.update(user_input)
-            # Create the config entry with data (pool info + entities)
-            # and options (targets, chemicals, dosing toggles)
-            return self.async_create_entry(
-                title=self._data[CONF_POOL_NAME],
-                data=self._data,
-                options=self._options,
-            )
+            return await self.async_step_water_test()
 
         is_saltwater = self._data.get(CONF_POOL_TYPE) == PoolType.SALTWATER
 
@@ -410,6 +461,24 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="dosing_sensors",
             data_schema=vol.Schema(schema_dict),
+        )
+
+    async def async_step_water_test(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle the water test age step."""
+        if user_input is not None:
+            self._options.update(_water_test_options(user_input))
+            # Create the config entry with data (pool info + entities)
+            # and options (targets, chemicals, dosing toggles, water test)
+            return self.async_create_entry(
+                title=self._data[CONF_POOL_NAME],
+                data=self._data,
+                options=self._options,
+            )
+
+        return self.async_show_form(
+            step_id="water_test", data_schema=_water_test_schema(self._options)
         )
 
 
@@ -470,10 +539,8 @@ class OptionsFlowHandler(OptionsFlow):
     ) -> ConfigFlowResult:
         """Configure which dosing sensors to enable."""
         if user_input is not None:
-            # Target sliders can change while the options dialog is open.
-            return self.async_create_entry(
-                title="", data={**self.config_entry.options, **self._data, **user_input}
-            )
+            self._data.update(user_input)
+            return await self.async_step_water_test()
 
         current = self.config_entry.options
         is_saltwater = self.config_entry.data.get(CONF_POOL_TYPE) == PoolType.SALTWATER
@@ -527,4 +594,20 @@ class OptionsFlowHandler(OptionsFlow):
         return self.async_show_form(
             step_id="dosing_sensors",
             data_schema=vol.Schema(schema_dict),
+        )
+
+    async def async_step_water_test(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure how old a water test may be."""
+        if user_input is not None:
+            self._data.update(_water_test_options(user_input))
+            # Target sliders can change while the options dialog is open.
+            return self.async_create_entry(
+                title="", data={**self.config_entry.options, **self._data}
+            )
+
+        return self.async_show_form(
+            step_id="water_test",
+            data_schema=_water_test_schema(self.config_entry.options),
         )

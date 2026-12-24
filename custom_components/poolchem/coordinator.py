@@ -7,8 +7,8 @@ sensor entities change, rather than polling on a fixed interval.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 import logging
 import math
 from typing import Any
@@ -22,6 +22,7 @@ from homeassistant.const import (
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import (
     EventStateChangedData,
+    async_track_point_in_utc_time,
     async_track_state_change_event,
 )
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -70,6 +71,8 @@ from .const import (
     CONF_ENABLE_DOSE_CYA,
     CONF_ENABLE_DOSE_SALT,
     CONF_FC_ENTITY,
+    CONF_LIVE_READINGS,
+    CONF_MAX_TEST_AGE_DAYS,
     CONF_PH_ENTITY,
     CONF_POOL_NAME,
     CONF_POOL_TYPE,
@@ -84,6 +87,7 @@ from .const import (
     CONF_TARGET_TA,
     CONF_TDS_ENTITY,
     CONF_TEMP_ENTITY,
+    CONF_TEST_TIME_ENTITY,
     CONF_VOLUME_GALLONS,
     CSI_BALANCED_HIGH,
     CSI_BALANCED_LOW,
@@ -100,6 +104,7 @@ from .const import (
     DEFAULT_ENABLE_DOSE_CHLORINE,
     DEFAULT_ENABLE_DOSE_CYA,
     DEFAULT_ENABLE_DOSE_SALT,
+    DEFAULT_MAX_TEST_AGE_DAYS,
     DEFAULT_SALT,
     DEFAULT_TARGET_BORATES,
     DEFAULT_TARGET_CH,
@@ -111,7 +116,12 @@ from .const import (
     DEFAULT_TDS,
     DOMAIN,
     PLAUSIBLE_RANGES,
+    READING_NAMES,
+    REQUIRED_ENTITIES,
+    TEST_READINGS,
+    TEST_TIME_TOLERANCE,
     PoolType,
+    ReadingStatus,
     WaterBalanceState,
 )
 
@@ -169,6 +179,12 @@ class PoolChemData:
     dose_salt: DosingResult | None = None
     dose_borates: DosingResult | None = None
 
+    # Whether the readings can be used
+    reading_status: ReadingStatus = ReadingStatus.OK
+    unused_readings: list[str] = field(default_factory=list)
+    last_tested: datetime | None = None
+    test_valid_until: datetime | None = None
+
     # Metadata
     last_updated: datetime | None = None
     errors: list[str] | None = None
@@ -183,6 +199,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
 
     config_entry: ConfigEntry
     _unsubscribe: Callable[[], None] | None = None
+    _cancel_test_timer: Callable[[], None] | None = None
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator.
@@ -199,6 +216,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         )
         self.config_entry = entry
         self._entity_map: dict[str, str | None] = self._build_entity_map()
+        self._ignored_keys: frozenset[str] = frozenset()
 
     def _build_entity_map(self) -> dict[str, str | None]:
         """Build mapping of config keys to entity IDs."""
@@ -282,6 +300,32 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         """Return the pypoolchem unit of the configured chlorine."""
         return get_chemical(self._get_chlorine_chemical_type()).unit
 
+    @property
+    def test_time_entity(self) -> str | None:
+        """Return the entity that holds the time of the last water test."""
+        return self._get_option(CONF_TEST_TIME_ENTITY, None) or None
+
+    @property
+    def max_test_age(self) -> timedelta:
+        """Return how old a water test may be."""
+        days = self._get_option(CONF_MAX_TEST_AGE_DAYS, DEFAULT_MAX_TEST_AGE_DAYS)
+        return timedelta(days=int(days))
+
+    @property
+    def test_reading_keys(self) -> frozenset[str]:
+        """Return the mapped readings that come from a water test."""
+        live = self._get_option(CONF_LIVE_READINGS, [])
+        return frozenset(
+            key
+            for key in TEST_READINGS
+            if self._entity_map.get(key) and key not in live
+        )
+
+    @property
+    def needs_test_time(self) -> bool:
+        """Return True if old test results can't be recognized."""
+        return bool(self.test_reading_keys) and self.test_time_entity is None
+
     def _get_acid_chemical_type(self) -> ChemicalType:
         """Get the configured acid chemical type."""
         acid_type = self._get_option(CONF_ACID_TYPE, DEFAULT_ACID_TYPE)
@@ -304,6 +348,9 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             _LOGGER.warning("No source entities configured")
             return
 
+        if self.test_time_entity:
+            entity_ids.append(self.test_time_entity)
+
         # Register state change listener and store unsubscribe callback
         self._unsubscribe = async_track_state_change_event(
             self.hass,
@@ -319,6 +366,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         if hasattr(self, "_unsubscribe") and self._unsubscribe:
             self._unsubscribe()
             self._unsubscribe = None
+        self._schedule_refresh(None)
         await super().async_shutdown()
 
     @callback
@@ -335,10 +383,71 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
 
         self.hass.async_create_task(self.async_request_refresh())
 
+    @callback
+    def _schedule_refresh(self, when: datetime | None) -> None:
+        """Recalculate at a given time, because a test gets old without any event."""
+        if self._cancel_test_timer:
+            self._cancel_test_timer()
+            self._cancel_test_timer = None
+        if when is None:
+            return
+
+        @callback
+        def _refresh(_now: datetime) -> None:
+            self._cancel_test_timer = None
+            self.hass.async_create_task(self.async_request_refresh())
+
+        self._cancel_test_timer = async_track_point_in_utc_time(
+            self.hass, _refresh, when
+        )
+
+    def _get_test_time(self) -> datetime | None:
+        """Return when the water was tested, from a timestamp or input_datetime."""
+        state = self.hass.states.get(self.test_time_entity or "")
+        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            return None
+        try:
+            tested = dt_util.parse_datetime(state.state)
+            # Without a time zone, this is the time zone of Home Assistant
+            return dt_util.as_utc(tested) if tested else None
+        except (ValueError, OverflowError):
+            return None
+
+    def _check_water_test(self, data: PoolChemData, now: datetime) -> ReadingStatus:
+        """Check the age of the water test and plan the next check."""
+        self._schedule_refresh(None)
+        if not self.test_reading_keys:
+            return ReadingStatus.OK
+        if self.test_time_entity is None:
+            return ReadingStatus.TEST_AGE_UNKNOWN
+
+        data.last_tested = tested = self._get_test_time()
+        if tested is None:
+            return ReadingStatus.TEST_TIME_INVALID
+        if tested > now + TEST_TIME_TOLERANCE:
+            self._schedule_refresh(tested - TEST_TIME_TOLERANCE)
+            return ReadingStatus.TEST_TIME_INVALID
+
+        data.test_valid_until = tested + self.max_test_age
+        if now >= data.test_valid_until:
+            return ReadingStatus.TEST_TOO_OLD
+        self._schedule_refresh(data.test_valid_until)
+        return ReadingStatus.OK
+
     async def _async_update_data(self) -> PoolChemData:
         """Calculate pool chemistry from current entity states."""
         errors: list[str] = []
-        data = PoolChemData(last_updated=dt_util.utcnow())
+        now = dt_util.utcnow()
+        data = PoolChemData(last_updated=now)
+
+        # Don't use any reading from a test that is too old or has no valid time
+        test_status = self._check_water_test(data, now)
+        if test_status is ReadingStatus.TEST_TOO_OLD:
+            errors.append(f"Water test is older than {self.max_test_age.days} days")
+        elif test_status is ReadingStatus.TEST_TIME_INVALID:
+            errors.append("Time of the water test is missing or in the future")
+        test_rejected = bool(errors)
+        self._ignored_keys = self.test_reading_keys if test_rejected else frozenset()
 
         # Get required values
         temp_f = self._get_temperature()
@@ -358,25 +467,29 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         borates = borates_reading or DEFAULT_BORATES
 
         # Check if we have enough data for water balance calculations
-        missing = [
-            name
-            for name, value in (
-                ("temperature", temp_f),
-                ("pH", ph),
-                ("TA", ta),
-                ("CH", ch),
-            )
-            if value is None
+        readings = {
+            CONF_TEMP_ENTITY: temp_f,
+            CONF_PH_ENTITY: ph,
+            CONF_FC_ENTITY: fc,
+            CONF_TA_ENTITY: ta,
+            CONF_CH_ENTITY: ch,
+            CONF_CYA_ENTITY: cya_reading,
+            CONF_SALT_ENTITY: salt_reading,
+            CONF_BORATES_ENTITY: borates_reading,
+        }
+        unused = [
+            key
+            for key, value in readings.items()
+            if value is None and (key in REQUIRED_ENTITIES or self._entity_map.get(key))
         ]
-        missing += [
-            name
-            for name, key, value in (
-                ("CYA", CONF_CYA_ENTITY, cya_reading),
-                ("salt", CONF_SALT_ENTITY, salt_reading),
-                ("borates", CONF_BORATES_ENTITY, borates_reading),
-            )
-            if value is None and self._entity_map.get(key)
-        ]
+        data.unused_readings = [READING_NAMES[key] for key in unused]
+        data.reading_status = (
+            ReadingStatus.READING_MISSING
+            if unused and not test_rejected
+            else test_status
+        )
+        # The indices don't use free chlorine
+        missing = [READING_NAMES[key] for key in unused if key != CONF_FC_ENTITY]
 
         if not missing:
             try:
@@ -490,6 +603,9 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
 
     def _get_numeric(self, key: str) -> float | None:
         """Get numeric value from entity state."""
+        if key in self._ignored_keys:
+            return None
+
         entity_id = self._entity_map.get(key)
         if not entity_id:
             return None

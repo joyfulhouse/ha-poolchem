@@ -44,11 +44,13 @@ from .const import (
     SENSOR_DOSE_SALT,
     SENSOR_FC_CYA_RATIO,
     SENSOR_LSI,
+    SENSOR_READING_STATUS,
     SENSOR_TARGET_CSI,
     SENSOR_TARGET_LSI,
     SENSOR_TARGET_WATER_BALANCE,
     SENSOR_WATER_BALANCE,
     PoolType,
+    ReadingStatus,
     WaterBalanceState,
 )
 from .coordinator import PoolChemCoordinator, PoolChemData
@@ -177,6 +179,16 @@ def _target_water_balance_attrs(data: PoolChemData) -> dict[str, Any]:
     return attrs
 
 
+def _reading_status_attrs(data: PoolChemData) -> dict[str, Any]:
+    """Get the reasons why values are not shown."""
+    attrs: dict[str, Any] = {"unused_readings": data.unused_readings}
+    if data.last_tested is not None:
+        attrs["last_tested"] = data.last_tested.isoformat()
+    if data.test_valid_until is not None:
+        attrs["test_valid_until"] = data.test_valid_until.isoformat()
+    return attrs
+
+
 def _make_dose_value_fn(
     dose_attr: str,
 ) -> Callable[[PoolChemData], float | None]:
@@ -289,6 +301,16 @@ WATER_BALANCE_SENSORS: tuple[PoolChemSensorEntityDescription, ...] = (
         value_fn=_fc_cya_value,
         extra_attrs_fn=_fc_cya_attrs,
         available_fn=lambda d: d.fc_cya_ratio is not None,
+    ),
+    # Always available: it explains why the other sensors are not
+    PoolChemSensorEntityDescription(
+        key=SENSOR_READING_STATUS,
+        translation_key="reading_status",
+        device_class=SensorDeviceClass.ENUM,
+        options=[status.value for status in ReadingStatus],
+        value_fn=lambda d: d.reading_status.value,
+        extra_attrs_fn=_reading_status_attrs,
+        icon="mdi:clipboard-check-outline",
     ),
 )
 

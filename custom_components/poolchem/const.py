@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from enum import StrEnum
 from typing import Final
 
@@ -47,6 +48,11 @@ CONF_ENABLE_DOSE_CALCIUM: Final = "enable_dose_calcium"
 CONF_ENABLE_DOSE_CYA: Final = "enable_dose_cya"
 CONF_ENABLE_DOSE_SALT: Final = "enable_dose_salt"
 CONF_ENABLE_DOSE_BORATES: Final = "enable_dose_borates"
+
+# Config entry keys - Water test age (options flow)
+CONF_TEST_TIME_ENTITY: Final = "test_time_entity"
+CONF_MAX_TEST_AGE_DAYS: Final = "max_test_age_days"
+CONF_LIVE_READINGS: Final = "live_readings"
 
 # Required entity keys (for iteration)
 REQUIRED_ENTITIES: Final = [
@@ -98,6 +104,16 @@ class WaterBalanceState(StrEnum):
     UNKNOWN = "unknown"  # Insufficient data
 
 
+class ReadingStatus(StrEnum):
+    """Whether the readings can be used, and if not, why."""
+
+    OK = "ok"
+    TEST_AGE_UNKNOWN = "test_age_unknown"  # No test time set up, readings are used
+    TEST_TOO_OLD = "test_too_old"
+    TEST_TIME_INVALID = "test_time_invalid"  # Missing, or in the future
+    READING_MISSING = "reading_missing"  # Offline or not plausible
+
+
 # CSI thresholds for water balance state (TFP methodology)
 CSI_SEVERELY_CORROSIVE: Final = -0.6
 CSI_SLIGHTLY_CORROSIVE: Final = -0.3
@@ -141,7 +157,32 @@ PLAUSIBLE_RANGES: Final[dict[str, tuple[float, float]]] = {
     CONF_BORATES_ENTITY: (0, 120),
 }
 
+# Names shown to the user for readings that are not used
+READING_NAMES: Final[dict[str, str]] = {
+    CONF_TEMP_ENTITY: "temperature",
+    CONF_PH_ENTITY: "pH",
+    CONF_FC_ENTITY: "FC",
+    CONF_TA_ENTITY: "TA",
+    CONF_CH_ENTITY: "CH",
+    CONF_CYA_ENTITY: "CYA",
+    CONF_SALT_ENTITY: "salt",
+    CONF_BORATES_ENTITY: "borates",
+}
+
+# Readings that can come from a water test. They all count as test results unless the
+# user marks them as live, so a sensor that is mapped later is covered too.
+TEST_READINGS: Final = [key for key in READING_NAMES if key != CONF_TEMP_ENTITY]
+
+# Free chlorine and pH change within days, and an old result recommends the same dose
+# again after it was added. See docs/CONFIGURATION.md for the sources.
+DEFAULT_MAX_TEST_AGE_DAYS: Final = 3
+MAX_TEST_AGE_DAYS_LIMIT: Final = 60
+
+# How far a test time may be in the future before it counts as wrong
+TEST_TIME_TOLERANCE: Final = timedelta(hours=1)
+
 # Sensor keys
+SENSOR_READING_STATUS: Final = "reading_status"
 SENSOR_CSI: Final = "csi"
 SENSOR_LSI: Final = "lsi"
 SENSOR_WATER_BALANCE: Final = "water_balance"

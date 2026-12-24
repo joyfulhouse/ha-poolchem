@@ -105,6 +105,10 @@ async def test_user_flow_creates_entry(
         },
     )
 
+    # Step 6: Water test age (use defaults)
+    assert result["step_id"] == "water_test"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["title"] == "My Pool"
     # Pool info and entities go in data (immutable)
@@ -169,6 +173,10 @@ async def test_user_flow_minimal_config(
         {},
     )
 
+    # Step 6: Water test age (use defaults)
+    assert result["step_id"] == "water_test"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["title"] == "Simple Pool"
     # Optional entities should not be in data
@@ -227,6 +235,10 @@ async def test_user_flow_saltwater_pool(
         result["flow_id"],
         {},
     )
+
+    # Step 6: Water test age (use defaults)
+    assert result["step_id"] == "water_test"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_POOL_TYPE] == PoolType.SALTWATER
@@ -337,6 +349,8 @@ async def test_options_flow_preserves_existing_settings(
     result = await flow.async_configure(
         result["flow_id"], user_input={CONF_ENABLE_DOSE_ACID: False}
     )
+    assert result["step_id"] == "water_test"
+    result = await flow.async_configure(result["flow_id"], user_input={})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options[CONF_ENABLE_DOSE_ACID] is False
