@@ -44,9 +44,7 @@ from pypoolchem.dosing.chemicals import get_chemical
 
 from .const import (
     ACID_DOSE_MAX_BORATES,
-    ACID_DOSE_MAX_PH,
     ACID_DOSE_MAX_TA,
-    ACID_DOSE_MIN_PH,
     ACID_DRY_ACID,
     ACID_MURIATIC_14_5,
     ACID_MURIATIC_28_3,
@@ -114,6 +112,8 @@ from .const import (
     DEFAULT_TARGET_TA,
     DEFAULT_TDS,
     DOMAIN,
+    MAX_PH,
+    MIN_PH,
     PoolType,
     WaterBalanceState,
 )
@@ -346,6 +346,8 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         # Get required values
         temp_f = self._get_temperature()
         ph = self._get_numeric(CONF_PH_ENTITY)
+        if ph is not None and not MIN_PH <= ph <= MAX_PH:
+            ph = None
         fc = self._get_numeric(CONF_FC_ENTITY)
         ta = self._get_numeric(CONF_TA_ENTITY)
         ch = self._get_numeric(CONF_CH_ENTITY)
@@ -353,7 +355,8 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         # Balance calculations fall back to defaults when these are missing.
         # Doses need the actual reading: assuming 0 ppm would recommend a full dose.
         cya_reading = self._get_numeric(CONF_CYA_ENTITY)
-        salt_reading = self._get_numeric(CONF_SALT_ENTITY)
+        # Some salt sensors report 0 while the pump is off. Real pool water has some salt.
+        salt_reading = self._get_numeric(CONF_SALT_ENTITY) or None
         borates_reading = self._get_numeric(CONF_BORATES_ENTITY)
         cya = cya_reading or DEFAULT_CYA
         salt = salt_reading or DEFAULT_SALT
@@ -530,7 +533,6 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         if (
             self._is_dose_enabled(CONF_ENABLE_DOSE_ACID, DEFAULT_ENABLE_DOSE_ACID)
             and ph is not None
-            and ACID_DOSE_MIN_PH <= ph <= ACID_DOSE_MAX_PH
             and ta is not None
             and ta <= ACID_DOSE_MAX_TA
             and acid_borates is not None

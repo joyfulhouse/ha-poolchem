@@ -26,11 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Liquid chlorine doses were too small and rise by about 22-28%. Cal-hypo doses rise by about 12%.
 - LSI was 0.4 too high. CSI and the water balance state do not change.
 - Stabilizer, salt and borates doses are unavailable when there is no reading. They used to assume
-  0 ppm and recommend a full dose, including while a mapped sensor was offline.
+  0 ppm and recommend a full dose, including while a mapped sensor was offline. A salt reading of 0
+  also counts as no reading, because some sensors report 0 while the pump is off.
 - Dry acid and solid chlorine doses use ounces by weight. They were labelled as fluid ounces.
 - The `amount_volume` attribute is in cups. It held fluid ounces labelled as cups. Trichlor no longer
   has this attribute, because its volume is not known.
 - NaN, infinite and negative source values are ignored.
+- A pH reading outside 6-9 is treated as missing, so CSI and LSI are unavailable and the water
+  balance is unknown. A probe reading 0 used to show a CSI of about -7.5.
 - There is no acid dose when pH is outside 6-9, total alkalinity is above 500 ppm, borates are
   above 120 ppm, or a mapped borates sensor is offline. A faulty reading could otherwise recommend
   gallons of acid.

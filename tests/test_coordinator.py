@@ -232,16 +232,18 @@ async def test_coordinator_minimal_config(
     assert coordinator.data.dose_acid is not None
 
 
+@pytest.mark.parametrize("salt_state", [STATE_UNAVAILABLE, "0.0"])
 @pytest.mark.parametrize("cya_state", [STATE_UNAVAILABLE, "nan", "-1"])
 async def test_no_dose_without_a_reading(
     hass: HomeAssistant,
     mock_source_entities: None,
     mock_config_entry_data_saltwater: dict[str, Any],
     cya_state: str,
+    salt_state: str,
 ) -> None:
     """A missing reading must not be dosed as if the water contained 0 ppm."""
     hass.states.async_set("sensor.pool_cya", cya_state)
-    hass.states.async_set("sensor.pool_salt", STATE_UNAVAILABLE)
+    hass.states.async_set("sensor.pool_salt", salt_state)
     entry = MockConfigEntry(
         domain=DOMAIN,
         data=mock_config_entry_data_saltwater,  # has no borates sensor
@@ -333,3 +335,23 @@ async def test_no_acid_dose_from_a_faulty_reading(
     data = (await async_setup_coordinator(hass, entry)).data
 
     assert (data.dose_acid is not None) is has_dose
+
+
+@pytest.mark.parametrize("ph", ["0", "5.9", "9.1", "14"])
+async def test_no_water_balance_from_an_impossible_ph(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+    ph: str,
+) -> None:
+    """A pH probe that reads 0 must not show a CSI of about -7.5."""
+    hass.states.async_set("sensor.pool_ph", ph)
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+
+    data = (await async_setup_coordinator(hass, entry)).data
+
+    assert data.csi is None
+    assert data.lsi is None
+    assert data.balance_state is WaterBalanceState.UNKNOWN
+    assert data.errors == ["Missing required sensors: pH"]

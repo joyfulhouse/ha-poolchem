@@ -15,11 +15,13 @@ Common problems with Pool Chem and how to resolve them.
 1. Verify source sensors have valid numeric values (not "unavailable" or "unknown").
 2. Confirm that all required sensors (temperature, pH, FC, TA, CH) are mapped and reporting.
 3. Check the temperature sensor's `unit_of_measurement` attribute — it must be `°C` or `°F`.
-4. Review Home Assistant logs for calculation errors.
+4. Check that pH is between 6 and 9. A reading outside that range is treated as missing.
+5. Review Home Assistant logs for calculation errors.
 
 ### Stabilizer, Salt or Borates Dose Is Unavailable
 
-These doses need a working sensor for that reading. Map one with **Reconfigure**, or turn the
+These doses need a working sensor for that reading. A salt reading of 0 counts as no reading, because
+some sensors report 0 while the pump is off. Map one with **Reconfigure**, or turn the
 dose sensor off under **Configure**.
 
 ### Acid Dose Is Unavailable
