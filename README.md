@@ -113,6 +113,9 @@ automation:
           message: "Pool water is {{ states('sensor.pool_water_balance') }}. Check chemistry!"
 ```
 
+This alert does not fire while a reading is missing. The state is then `unknown`, for example when
+the pH reads outside 6-9. A pH that low or high can be real, so test it by hand.
+
 ### Daily Chemistry Report
 
 ```yaml

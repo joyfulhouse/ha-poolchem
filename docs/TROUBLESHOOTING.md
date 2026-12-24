@@ -16,6 +16,8 @@ Common problems with Pool Chem and how to resolve them.
 2. Confirm that all required sensors (temperature, pH, FC, TA, CH) are mapped and reporting.
 3. Check the temperature sensor's `unit_of_measurement` attribute — it must be `°C` or `°F`.
 4. Check that pH is between 6 and 9. A reading outside that range is treated as missing.
+   It is usually a sensor fault, or a pump that is off, but it can be real. If the pump is running,
+   test the pH by hand right away.
 5. Review Home Assistant logs for calculation errors.
 
 ### Stabilizer, Salt or Borates Dose Is Unavailable

@@ -32,8 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `amount_volume` attribute is in cups. It held fluid ounces labelled as cups. Trichlor no longer
   has this attribute, because its volume is not known.
 - NaN, infinite and negative source values are ignored.
-- A pH reading outside 6-9 is treated as missing, so CSI and LSI are unavailable and the water
-  balance is unknown. A probe reading 0 used to show a CSI of about -7.5.
+- A pH reading outside 6-9 is treated as missing, so CSI, LSI and their target values are
+  unavailable, and both water balance sensors are unknown. A probe reading 0 used to show a CSI of
+  about -7.5. An alert on `severely_corrosive` no longer fires for such readings.
 - There is no acid dose when pH is outside 6-9, total alkalinity is above 500 ppm, borates are
   above 120 ppm, or a mapped borates sensor is offline. A faulty reading could otherwise recommend
   gallons of acid.
