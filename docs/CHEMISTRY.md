@@ -100,6 +100,9 @@ TA 80-120 and borates near zero. Add acid in steps and retest. There is no acid 
 outside 6-9, TA is above 500 ppm or borates are above 120 ppm, because such readings are likely
 a sensor fault, or when a mapped borates sensor has no reading.
 
+Check the `notes` attribute of the dose sensors before dosing. For example, below 50 ppm TA it warns
+that acid can overshoot: raise TA first, or add the acid in small steps.
+
 The acid dose is 0 when pH is at or below target. The integration does not recommend a
 chemical to raise pH.
 
