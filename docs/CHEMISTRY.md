@@ -31,14 +31,16 @@ Where:
 
 ### Langelier Saturation Index (LSI)
 
-The LSI is the **traditional water balance index**. It's provided for reference. It corrects alkalinity for CYA, but not for borates or salt.
+The LSI is the **traditional water balance index**. It's provided for reference. It corrects alkalinity for CYA, but not for borates.
 
 **Formula:**
 ```
-LSI = pH + TF + CF + AF - 12.1
+LSI = pH + TF + CF + AF - TDSF
 ```
 
-Where TF is the temperature factor, CF is log10(calcium hardness) - 0.4, and AF is log10 of the CYA-corrected alkalinity. TDS is not used.
+Where TF is the temperature factor, CF is log10(calcium hardness) - 0.4, and AF is log10 of the CYA-corrected alkalinity.
+
+TDSF is the factor for total dissolved solids: 12.1 up to 500 ppm, and 12.1 + 0.333 × log10(TDS / 500) above. That is 12.2 at 1000 ppm and 12.37 at 3200 ppm. It uses the TDS or the salt reading, whichever is higher. Without a TDS sensor, TDS counts as 1000 ppm. When a TDS sensor is set up but has no [plausible reading](#plausible-readings), LSI is unavailable.
 
 ## FC/CYA Relationship
 
@@ -172,8 +174,8 @@ Pounds = (Target Salt - Current Salt) × Pool Gallons × 0.00000837
 ## Plausible Readings
 
 A reading outside these limits counts as no reading. The doses that need it are unavailable. So are
-CSI and LSI, except that they don't use free chlorine. The limits are wide on purpose: they catch
-sensor faults, they are not targets.
+CSI and LSI, except that they don't use free chlorine, and only LSI uses TDS. The limits are wide on
+purpose: they catch sensor faults, they are not targets.
 
 | Reading | Used from | to | Based on |
 |---------|-----------|----|----------|
@@ -183,7 +185,7 @@ sensor faults, they are not targets.
 | Total alkalinity | 1 ppm | 500 ppm | Twice the [SpinTouch](https://lamotte.com/product/mobile-waterlink-spin-touch-3581/) test range (250 ppm) |
 | Calcium hardness | 1 ppm | 1600 ppm | Twice the SpinTouch test range (800 ppm) |
 | Cyanuric acid | 0 ppm | 300 ppm | Twice the SpinTouch test range (150 ppm) |
-| Salt | 1 ppm | 40000 ppm | Just above seawater (about 35000 ppm) |
+| Salt, TDS | 1 ppm | 40000 ppm | Just above seawater (about 35000 ppm) |
 | Borates | 0 ppm | 120 ppm | 1.5 times the SpinTouch test range (80 ppm) |
 
 Two faults can't be detected:

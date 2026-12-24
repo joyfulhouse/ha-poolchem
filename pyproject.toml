@@ -1,6 +1,6 @@
 [project]
 name = "ha-poolchem"
-version = "0.2.0"
+version = "0.3.0"
 description = "Home Assistant custom integration for pool water chemistry analysis and dosing recommendations"
 readme = "README.md"
 license = "MIT"
@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "pypoolchem>=0.2.0,<0.3.0",
+    "pypoolchem>=0.3.0,<0.4.0",
 ]
 
 [project.optional-dependencies]
@@ -40,6 +40,10 @@ Issues = "https://github.com/joyfulhouse/ha-poolchem/issues"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+# TEMPORARY, remove before merging: pypoolchem 0.3.0 is not on PyPI yet
+[tool.uv.sources]
+pypoolchem = { git = "https://github.com/joyfulhouse/pypoolchem", rev = "2cd0bf7d0193efc9d72034ba5bd5e76088579384" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["custom_components/poolchem"]

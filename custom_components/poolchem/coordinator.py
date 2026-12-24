@@ -494,7 +494,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             if unused and not test_rejected
             else test_status
         )
-        # The indices don't use free chlorine, and work without a TDS reading
+        # The indices don't use free chlorine. Only LSI uses TDS.
         missing = [
             READING_NAMES[key]
             for key in unused
@@ -520,10 +520,11 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     borates=borates,
                 )
                 data.water = water
+                has_tds = CONF_TDS_ENTITY not in unused
 
                 # Calculate water balance indices
                 data.csi = calculate_csi(water)
-                data.lsi = calculate_lsi(water)
+                data.lsi = calculate_lsi(water) if has_tds else None
                 data.balance_state = self._determine_balance_state(data.csi)
 
                 # Calculate target water balance (what CSI/LSI would be with targets)
@@ -542,7 +543,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     else DEFAULT_BORATES,
                 )
                 data.target_csi = calculate_csi(target_water)
-                data.target_lsi = calculate_lsi(target_water)
+                data.target_lsi = calculate_lsi(target_water) if has_tds else None
                 data.target_balance_state = self._determine_balance_state(
                     data.target_csi
                 )

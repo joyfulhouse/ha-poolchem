@@ -7,18 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Upgrade
 
-- Existing pools work as before until you set up the water test age. Until then, Home Assistant shows a
-  notice under **Settings > System > Repairs**, because old test results still give a dose.
+- **Set the time of the last water test after updating.** Open **Configure** on the integration and choose
+  it in the last step. For a SpinTouch, choose **Report Time**. Until you do, results of any age still
+  give a dose, and Home Assistant shows a notice under **Settings > System > Repairs**.
+- **The test time applies to all readings that are not live.** After a test of only some readings, the
+  old ones count as new too and can give a wrong dose. See
+  [Water Test Age](docs/CONFIGURATION.md#water-test-age).
+- **LSI values drop, although the water is the same.** Without a TDS or salt sensor, LSI is about 0.10
+  lower. At 3200 ppm salt, it is about 0.27 lower. Check automations and alerts that use LSI. Doses,
+  CSI and the water balance state don't change because of this.
 
 ### Added
 
-- Old water tests no longer have to lead to a dose. Under **Configure**, choose the entity with the time
-  of the last test. Results older than 3 days, or the number of days you set, are then not used, and
-  the doses and indices that need them are unavailable (#8).
+- Old water tests no longer have to lead to a dose. Results older than 3 days, or the number of days you
+  set, are not used, and the doses and indices that need them are unavailable (#8).
 - A **Reading Status** sensor says why values are unavailable: the water test is too old, its time is
-  missing, or a reading is missing.
+  missing or wrong, or a reading is missing.
+- You can mark readings from a permanent sensor, such as a pH probe, as live. They have no age limit.
+
+### Changed
+
+- LSI accounts for total dissolved solids, using the TDS or the salt reading, whichever is higher. It
+  used to assume about 500 ppm. The integration now requires pypoolchem 0.3.x.
+- LSI is unavailable when a TDS sensor is set up but is offline, or reads 0 or another value that can't
+  be real.
 
 ## [0.2.0] - 2026-12-23
 
@@ -113,7 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Diagnostics support for troubleshooting.
 
 <!-- Version comparison links -->
-[Unreleased]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.0...v0.1.1
 [0.1.0-rc.3]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.0-rc1...v0.1.0-rc.3
