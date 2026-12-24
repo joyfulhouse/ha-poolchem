@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from pypoolchem import calculate_csi
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -446,3 +447,13 @@ async def test_acid_dose_never_assumes_borates(
     # 50 ppm of borates would need almost three times as much
     assert data.dose_acid is not None
     assert data.dose_acid.amount == pytest.approx(11.93, abs=0.01)
+    # The target index doesn't assume borates either
+    assert data.target_csi == pytest.approx(
+        calculate_csi(
+            ph=7.5,
+            temperature_f=84,
+            calcium_hardness=350,
+            total_alkalinity=80,
+            cyanuric_acid=40,
+        )
+    )

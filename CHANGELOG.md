@@ -30,7 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Acid doses were far too small. pypoolchem 0.1.1 used water temperature where the
-  formula needs pH. The integration now requires pypoolchem 0.2.0.
+  formula needs pH. The integration now requires pypoolchem 0.2.x. Version 0.3 or
+  later is not installed without an integration update.
 - The acid dose is 0 when pH is below target. It used to show an amount of acid, which would have
   lowered pH further.
 - Liquid chlorine doses were too small and rise by about 22-28%. Cal-hypo doses rise by about 12%.
@@ -46,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reads 0 while the pump is off used to show a CSI of about -7.5.
 - CSI and LSI no longer assume 0 ppm for a mapped stabilizer, salt or borates sensor without a
   reading. The default is only used when no sensor is mapped.
+- Target CSI no longer assumes 50 ppm borates in a pool without a borates sensor.
 - An alert on `severely_corrosive` does not fire when the pH reads outside 6-9, because the state is
   then `unknown`.
 - The borates dose now has a note with the muriatic acid that borax needs to offset its pH rise.

@@ -413,7 +413,10 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     cyanuric_acid=self.target_cya,
                     salt=self.target_salt if self.is_saltwater else salt,
                     tds=tds,
-                    borates=self.target_borates,
+                    # Without a borates sensor, assume the pool has none
+                    borates=self.target_borates
+                    if self._entity_map.get(CONF_BORATES_ENTITY)
+                    else DEFAULT_BORATES,
                 )
                 data.target_csi = calculate_csi(target_water)
                 data.target_lsi = calculate_lsi(target_water)

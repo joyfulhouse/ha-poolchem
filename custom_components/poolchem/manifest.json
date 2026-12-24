@@ -8,6 +8,6 @@
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/joyfulhouse/ha-poolchem/issues",
-  "requirements": ["pypoolchem>=0.2.0"],
+  "requirements": ["pypoolchem>=0.2.0,<0.3.0"],
   "version": "0.2.0"
 }

@@ -31,6 +31,9 @@ dose sensor off under **Configure**.
 The acid dose needs a [plausible reading](CHEMISTRY.md#plausible-readings) for pH, total alkalinity
 and, if mapped, borates. Retest the water and check the sensors.
 
+If your test doesn't measure borates, remove that sensor with **Reconfigure**. Only do this if the
+pool has no borates: otherwise the acid dose will be too small.
+
 ### Calculations Seem Wrong
 
 1. Verify source sensor units — temperature must be in °C or °F; concentrations must be in ppm.
