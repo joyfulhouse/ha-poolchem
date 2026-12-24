@@ -343,3 +343,34 @@ async def test_options_flow_preserves_existing_settings(
     assert entry.options[CONF_TARGET_PH] == 7.3
     assert entry.state is config_entries.ConfigEntryState.LOADED
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_input_number_can_be_a_source(hass: HomeAssistant) -> None:
+    """Manual input_number helpers can be mapped, as documented."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_POOL_NAME: "Test Pool",
+            CONF_VOLUME_GALLONS: 15000,
+            CONF_POOL_TYPE: PoolType.CHLORINE,
+            CONF_SURFACE_TYPE: SurfaceType.PLASTER,
+        },
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        dict.fromkeys(
+            (
+                CONF_TEMP_ENTITY,
+                CONF_PH_ENTITY,
+                CONF_FC_ENTITY,
+                CONF_TA_ENTITY,
+                CONF_CH_ENTITY,
+            ),
+            "input_number.reading",
+        ),
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "optional_entities"

@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Upgrade
+
+- **Dose values change a lot, acid most of all.** Acid doses rise about 50 times without borates, and
+  about 500 times with 50 ppm borates. For pH 7.8 to 7.6 in 10,000 gal at TA 100, with 31.45% acid:
+
+  | Borates | 0.1.1 | 0.2.0 |
+  |---|---|---|
+  | 0 ppm | 0.11 fl oz | 5.93 fl oz |
+  | 50 ppm | 0.03 fl oz | 16.63 fl oz |
+
+- Before you use a dose: test the water, compare the dose with another calculator and the product
+  label, add part of it, let it mix, and test again. Old readings give wrong doses, and with borates
+  in the water the borates reading matters most.
+- Recheck any automation, notification or dashboard that uses these values.
+- Existing pools and targets need no migration. If you dose with dry acid, cal-hypo, dichlor or
+  trichlor, Home Assistant pauses long-term statistics for that sensor until you accept the new unit
+  under Settings > System > Repairs.
+
+### Fixed
+
+- Acid doses were far too small. pypoolchem 0.1.1 used water temperature where the
+  formula needs pH. The integration now requires pypoolchem 0.2.x. Version 0.3 or
+  later is not installed without an integration update.
+- The acid dose is 0 when pH is below target. It used to show an amount of acid, which would have
+  lowered pH further.
+- Liquid chlorine doses were too small and rise by about 22-28%. Cal-hypo doses rise by about 12%.
+- LSI was 0.4 too high. CSI and the water balance state do not change.
+- Stabilizer, salt and borates doses are unavailable when there is no reading. They used to assume
+  0 ppm and recommend a full dose, including while a mapped sensor was offline.
+- Dry acid and solid chlorine doses use ounces by weight. They were labelled as fluid ounces.
+- The `amount_volume` attribute is in cups. It held fluid ounces labelled as cups. Trichlor no longer
+  has this attribute, because its volume is not known.
+- Readings that can't be real count as missing, and so does a mapped sensor that is offline. There is
+  then no dose, CSI or LSI that depends on them, and both water balance sensors are unknown. The
+  limits are in [CHEMISTRY.md](docs/CHEMISTRY.md#plausible-readings). For example, a pH probe that
+  reads 0 while the pump is off used to show a CSI of about -7.5.
+- CSI and LSI no longer assume 0 ppm for a mapped stabilizer, salt or borates sensor without a
+  reading. The default is only used when no sensor is mapped.
+- Target CSI no longer assumes 50 ppm borates in a pool without a borates sensor.
+- An alert on `severely_corrosive` does not fire when the pH reads outside 6-9, because the state is
+  then `unknown`.
+- The borates dose now has a note with the muriatic acid that borax needs to offset its pH rise.
+- `input_number` helpers can be selected as sources, as documented.
+- The device page shows the right version and links to this repository.
+
 ## [0.1.1] - 2026-12-14
 
 ### Upgrade
@@ -53,7 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Diagnostics support for troubleshooting.
 
 <!-- Version comparison links -->
-[Unreleased]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.0...v0.1.1
 [0.1.0-rc.3]: https://github.com/joyfulhouse/ha-poolchem/compare/v0.1.0-rc1...v0.1.0-rc.3
 [0.1.0-rc1]: https://github.com/joyfulhouse/ha-poolchem/releases/tag/v0.1.0-rc1

@@ -68,6 +68,8 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+SOURCE_ENTITY_CONFIG = EntitySelectorConfig(domain=["sensor", "input_number"])
+
 
 class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
     """Handle a config flow for Pool Chemistry."""
@@ -189,7 +191,7 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
             )
 
         current = self._data
-        sensor_selector = EntitySelector(EntitySelectorConfig(domain="sensor"))
+        sensor_selector = EntitySelector(SOURCE_ENTITY_CONFIG)
 
         # Build schema - optional fields without defaults to allow empty selection
         schema_dict: dict[vol.Marker, Any] = {
@@ -292,7 +294,7 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
             self._data.update(user_input)
             return await self.async_step_optional_entities()
 
-        sensor_selector = EntitySelector(EntitySelectorConfig(domain="sensor"))
+        sensor_selector = EntitySelector(SOURCE_ENTITY_CONFIG)
 
         return self.async_show_form(
             step_id="required_entities",
@@ -318,7 +320,7 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
             self._data.update(filtered_input)
             return await self.async_step_chemicals()
 
-        sensor_selector = EntitySelector(EntitySelectorConfig(domain="sensor"))
+        sensor_selector = EntitySelector(SOURCE_ENTITY_CONFIG)
 
         return self.async_show_form(
             step_id="optional_entities",

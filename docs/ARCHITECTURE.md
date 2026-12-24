@@ -65,7 +65,8 @@ There is no polling interval - updates only occur when source data changes.
 
 When sensors are unavailable or missing:
 
-- Water balance calculations require temperature, pH, TA, and CH
+- Water balance calculations require temperature, pH, TA, CH, and every mapped CYA, salt or borates sensor
+- Readings outside the [plausible limits](CHEMISTRY.md#plausible-readings) count as missing
 - FC/CYA ratio only needs FC and CYA
 - Individual dosing sensors can function with partial data
 - Clear error states indicate what's missing

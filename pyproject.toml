@@ -1,6 +1,6 @@
 [project]
 name = "ha-poolchem"
-version = "0.1.1"
+version = "0.2.0"
 description = "Home Assistant custom integration for pool water chemistry analysis and dosing recommendations"
 readme = "README.md"
 license = "MIT"
@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "pypoolchem>=0.1.1",
+    "pypoolchem>=0.2.0,<0.3.0",
 ]
 
 [project.optional-dependencies]

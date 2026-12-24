@@ -34,6 +34,9 @@ Map existing sensor entities for:
 | Total Alkalinity | TA in ppm | `sensor.pool_alkalinity` |
 | Calcium Hardness | CH in ppm | `sensor.pool_calcium` |
 
+You can also pick `input_number` helpers. Set the unit of a temperature helper to °C or °F: without
+a unit it is read as °F.
+
 ### Step 3 — Optional Sensors
 
 Optionally map sensors for:
