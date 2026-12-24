@@ -105,7 +105,8 @@ def _lsi_attrs(data: PoolChemData) -> dict[str, Any]:
         attrs["temperature_f"] = data.water.temperature_f
         attrs["calcium_hardness"] = data.water.calcium_hardness
         attrs["total_alkalinity"] = data.water.total_alkalinity
-        attrs["tds"] = data.water.tds
+        # Salt is part of TDS: pypoolchem uses the higher one
+        attrs["tds"] = max(data.water.tds, data.water.salt)
     return attrs
 
 

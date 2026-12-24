@@ -127,8 +127,8 @@ choose a test time, mark all readings as live, or ignore the notice.
 ## Reconfiguration
 
 Use **Reconfigure** from the entry menu for pool details and sensor mappings. Adjust
-targets with the pool’s number entities. Use **Configure** for chemical types and
-dosing sensor toggles.
+targets with the pool’s number entities. Use **Configure** for chemical types,
+dosing sensor toggles and the [water test age](#water-test-age).
 
 ## Advanced Options
 

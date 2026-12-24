@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Final
 
 DOMAIN: Final = "poolchem"
-VERSION: Final = "0.2.0"
+VERSION: Final = "0.3.0"
 
 # Config entry keys - Pool configuration
 CONF_POOL_NAME: Final = "pool_name"
@@ -143,9 +143,9 @@ DEFAULT_BORATES: Final = 0
 # - FC: twice the highest shock level in the TFP chart (39 ppm at CYA 100).
 # - TA, CH, CYA: twice the LaMotte SpinTouch ranges (250, 800 and 150 ppm).
 # - Borates: 1.5 times the SpinTouch range (80 ppm), above the highest target (100 ppm).
-# - Salt: just above seawater (about 35,000 ppm).
+# - Salt, TDS: just above seawater (about 35,000 ppm).
 # - Temperature: above freezing, up to the limit of pypoolchem. Spas run up to 104 F.
-# TA, CH and salt are never 0 in pool water. FC, CYA and borates can be.
+# TA, CH, salt and TDS are never 0 in pool water. FC, CYA and borates can be.
 PLAUSIBLE_RANGES: Final[dict[str, tuple[float, float]]] = {
     CONF_TEMP_ENTITY: (33, 120),  # Fahrenheit
     CONF_PH_ENTITY: (6, 9),
@@ -154,6 +154,7 @@ PLAUSIBLE_RANGES: Final[dict[str, tuple[float, float]]] = {
     CONF_CH_ENTITY: (1, 1600),
     CONF_CYA_ENTITY: (0, 300),
     CONF_SALT_ENTITY: (1, 40000),
+    CONF_TDS_ENTITY: (1, 40000),
     CONF_BORATES_ENTITY: (0, 120),
 }
 

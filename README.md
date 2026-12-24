@@ -56,8 +56,8 @@ pH, free chlorine (FC), total alkalinity (TA), and calcium hardness (CH).
 (saltwater pools), total dissolved solids (TDS), and borates.
 
 Set chemistry targets using the pool’s number entities. Change chemical types
-(acid concentration, chlorine source), and per-sensor enable/disable toggles. Access via
-**Settings → Devices & Services → Pool Chem → Configure**.
+(acid concentration, chlorine source), per-sensor enable/disable toggles and the water test age under
+**Settings → Devices & Services → Pool Chemistry → Configure**.
 
 ## Supported Equipment
 

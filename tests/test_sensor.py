@@ -55,6 +55,8 @@ async def test_sensors_created(
     lsi_state = hass.states.get(f"sensor.test_pool_{SENSOR_LSI}")
     assert lsi_state is not None
     assert lsi_state.state != "unavailable"
+    # The salt reading is higher than the TDS reading, so LSI uses it
+    assert lsi_state.attributes["tds"] == 3200
 
     # Check water balance sensor exists
     balance_state = hass.states.get(f"sensor.test_pool_{SENSOR_WATER_BALANCE}")
