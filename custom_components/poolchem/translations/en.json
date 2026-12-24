@@ -77,6 +77,19 @@
           "tds_entity": "Total Dissolved Solids Sensor",
           "borates_entity": "Borates Sensor"
         }
+      },
+      "water_test": {
+        "title": "Water Test Age",
+        "description": "Old test results are not used, so they can't lead to a dose. Choose the entity that says when the water was tested, such as Report Time from a SpinTouch, or a date and time helper. Without it, readings of any age are used.\n\n**The time applies to all readings that are not live.** After a test, enter every reading first and set the helper last. Don't change it after a test of only some readings, because the other old readings would count as new. A new helper starts at today's date: set it to the time of your last full test before you choose it here.",
+        "data": {
+          "test_time_entity": "Time of the last water test",
+          "max_test_age_days": "Oldest test to use",
+          "live_readings": "Live readings"
+        },
+        "data_description": {
+          "max_test_age_days": "Free chlorine and pH change within days, so keep this short.",
+          "live_readings": "Select only readings that a permanent sensor measures all the time, such as a pH probe. All others count as test results."
+        }
       }
     },
     "error": {
@@ -109,6 +122,19 @@
           "enable_dose_cya": "Enable Stabilizer Dose Sensor",
           "enable_dose_salt": "Enable Salt Dose Sensor",
           "enable_dose_borates": "Enable Borates Dose Sensor"
+        }
+      },
+      "water_test": {
+        "title": "Water Test Age",
+        "description": "Old test results are not used, so they can't lead to a dose. Choose the entity that says when the water was tested, such as Report Time from a SpinTouch, or a date and time helper. Without it, readings of any age are used.\n\n**The time applies to all readings that are not live.** After a test, enter every reading first and set the helper last. Don't change it after a test of only some readings, because the other old readings would count as new. A new helper starts at today's date: set it to the time of your last full test before you choose it here.",
+        "data": {
+          "test_time_entity": "Time of the last water test",
+          "max_test_age_days": "Oldest test to use",
+          "live_readings": "Live readings"
+        },
+        "data_description": {
+          "max_test_age_days": "Free chlorine and pH change within days, so keep this short.",
+          "live_readings": "Select only readings that a permanent sensor measures all the time, such as a pH probe. All others count as test results."
         }
       }
     }
@@ -149,6 +175,18 @@
         "cal_hypo_73": "Cal-Hypo 73%",
         "dichlor": "Dichlor",
         "trichlor": "Trichlor"
+      }
+    },
+    "live_readings": {
+      "options": {
+        "ph_entity": "pH",
+        "fc_entity": "Free chlorine",
+        "ta_entity": "Total alkalinity",
+        "ch_entity": "Calcium hardness",
+        "cya_entity": "Cyanuric acid (stabilizer)",
+        "salt_entity": "Salt",
+        "tds_entity": "Total dissolved solids",
+        "borates_entity": "Borates"
       }
     }
   },
@@ -234,7 +272,23 @@
       },
       "dose_borates": {
         "name": "Borates Dose"
+      },
+      "reading_status": {
+        "name": "Reading Status",
+        "state": {
+          "ok": "OK",
+          "test_age_unknown": "Test age unknown",
+          "test_too_old": "Water test too old",
+          "test_time_invalid": "Test time missing or wrong",
+          "reading_missing": "Reading missing"
+        }
       }
+    }
+  },
+  "issues": {
+    "test_time_not_set": {
+      "title": "Water test age of {pool} is not checked",
+      "description": "Pool Chemistry can't tell when the water of {pool} was tested, so it also calculates doses from old test results. That can give a wrong dose.\n\nOpen **Configure** on the Pool Chemistry integration and choose the time of the last water test in the last step. If all readings come from permanent sensors, mark them as live readings there.\n\nUntil then, test the water before you use a dose."
     }
   }
 }

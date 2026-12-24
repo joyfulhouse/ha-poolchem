@@ -189,8 +189,8 @@ sensor faults, they are not targets.
 Two faults can't be detected:
 
 - A free chlorine, cyanuric acid or borates reading of 0 can be real, so it is used.
-- Home Assistant doesn't know when the water was tested, so old readings are used. Test the water
-  again before dosing.
+- Old readings are used unless you set up the [water test age](CONFIGURATION.md#water-test-age). Test
+  the water again before dosing.
 
 ## Temperature Effects
 

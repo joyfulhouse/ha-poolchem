@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade
+
+- Existing pools work as before until you set up the water test age. Until then, Home Assistant shows a
+  notice under **Settings > System > Repairs**, because old test results still give a dose.
+
+### Added
+
+- Old water tests no longer have to lead to a dose. Under **Configure**, choose the entity with the time
+  of the last test. Results older than 3 days, or the number of days you set, are then not used, and
+  the doses and indices that need them are unavailable (#8).
+- A **Reading Status** sensor says why values are unavailable: the water test is too old, its time is
+  missing, or a reading is missing.
+
 ## [0.2.0] - 2026-12-23
 
 ### Upgrade

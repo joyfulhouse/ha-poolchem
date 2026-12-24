@@ -9,7 +9,8 @@ After installation (see [INSTALL.md](../INSTALL.md)), add the integration throug
 1. Go to **Settings → Devices & Services**.
 2. Click **+ Add Integration**.
 3. Search for **Pool Chem** and select it.
-4. Complete the three-step configuration flow described below.
+4. Complete the configuration flow described below. It then asks for the
+   [configuration options](#configuration-options), which you can change later.
 
 ## Configuration Flow
 
@@ -78,6 +79,50 @@ Access post-setup options via **Settings → Devices & Services → Pool Chem �
 ### Dosing Sensor Toggles
 
 Individual dosing sensors can be enabled or disabled to match the chemicals you actually use.
+
+### Water Test Age
+
+Old test results give wrong doses, and after dosing they recommend the same dose again. Pool Chem
+stops using them when it knows when the water was tested.
+
+| Option | Default | Description |
+|---|---|---|
+| Time of the last water test | Not set | A timestamp sensor, or an `input_datetime` helper with date and time |
+| Oldest test to use | 3 days | 1 to 60 days |
+| Live readings | None | Readings from a permanent sensor, such as a pH probe. All others count as test results |
+
+- **LaMotte SpinTouch:** choose **Report Time**, which is when the water was tested. **Last Reading** is
+  when Home Assistant received the result.
+- **Other tests:** create a **Date and/or time** helper with both date and time. A new helper starts at
+  today's date, so set it to the time of your last full test before you choose it here.
+- **All readings are live:** select all of them under Live readings.
+
+When you choose another sensor for a live reading with **Reconfigure**, it counts as a test result until
+you mark it as live again under **Configure**.
+
+**The test time applies to all readings that are not live.** If only some of them are new, the old ones
+count as new too, and can give a wrong dose:
+
+- After a test, enter every reading first and set the helper last.
+- Don't change the helper after a test of only some readings, such as pH and free chlorine.
+- A SpinTouch disk that doesn't measure a reading leaves its old value in Home Assistant, but the Report
+  Time is new. Use the same type of disk each time, or don't map the readings it doesn't measure.
+
+When the test is too old, or its time is missing or in the future, its readings are not used. Every
+dose and index that needs one of them is unavailable. `sensor.{pool}_reading_status` says why, and
+its `unused_readings` attribute lists the readings.
+
+If the test time was in the future, correct the clock and test again. Don't wait until that time has
+come: Pool Chem keeps ignoring the test, but it forgets this when Home Assistant restarts.
+
+The 3 days are our choice. Free chlorine and pH change fastest: the CDC tells owners to
+[test both at least twice a day](https://www.cdc.gov/healthy-swimming/about/home-pool-and-hot-tub-water-treatment-and-testing.html).
+You can allow more days, but then do a full test again before dosing. Always test again
+after dosing too: Pool Chem doesn't know what you added.
+
+**Without a test time, readings of any age are used.** This is how pools that were set up before this
+option keep working. Home Assistant shows a notice under **Settings → System → Repairs** until you
+choose a test time, mark all readings as live, or ignore the notice.
 
 ## Reconfiguration
 

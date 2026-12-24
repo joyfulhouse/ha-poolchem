@@ -82,6 +82,9 @@ Pool Chem works with any sensor entity. Tested source integrations include:
 | `sensor.{pool}_stabilizer_dose` | CYA needed to reach target (oz) — needs a CYA sensor |
 | `sensor.{pool}_salt_dose` | Salt needed — saltwater pools with a salt sensor only (lbs) |
 | `sensor.{pool}_borates_dose` | Borax needed to raise borates (oz), off by default. Borax raises pH: the `notes` attribute gives the acid to add with it |
+| `sensor.{pool}_reading_status` | Whether the readings can be used, and if not, why |
+
+Set up the [water test age](docs/CONFIGURATION.md#water-test-age), so that old test results don't lead to a dose.
 
 ### Water Balance Thresholds
 

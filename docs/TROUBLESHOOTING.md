@@ -26,6 +26,15 @@ These doses need a working sensor for that reading. A salt reading of 0 counts a
 some sensors report 0 while the pump is off. Map one with **Reconfigure**, or turn the
 dose sensor off under **Configure**.
 
+### Doses Are Unavailable and the Reading Status Says Why
+
+| `sensor.{pool}_reading_status` | Meaning | What to do |
+|---|---|---|
+| Water test too old | The last test is older than the limit | Test the water again |
+| Test time missing or wrong | The test time has no value, or is in the future | Check the entity. If the time is in the future, correct the clock of the test device and test again |
+| Reading missing | A sensor is offline, or its value is not [plausible](CHEMISTRY.md#plausible-readings) | Check the readings in the `unused_readings` attribute |
+| Test age unknown | No test time is set, so readings of any age are used | Set up the [water test age](CONFIGURATION.md#water-test-age) |
+
 ### Acid Dose Is Unavailable
 
 The acid dose needs a [plausible reading](CHEMISTRY.md#plausible-readings) for pH, total alkalinity
