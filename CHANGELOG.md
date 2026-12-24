@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   has this attribute, because its volume is not known.
 - NaN, infinite and negative source values are ignored.
 - There is no acid dose when pH is outside 6-9, total alkalinity is above 500 ppm, borates are
-  above 200 ppm, or a mapped borates sensor is offline. A faulty reading could otherwise recommend
+  above 120 ppm, or a mapped borates sensor is offline. A faulty reading could otherwise recommend
   gallons of acid.
 - The borates dose now has a note with the muriatic acid that borax needs to offset its pH rise.
 - `input_number` helpers can be selected as sources, as documented.

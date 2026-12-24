@@ -22,6 +22,12 @@ Common problems with Pool Chem and how to resolve them.
 These doses need a working sensor for that reading. Map one with **Reconfigure**, or turn the
 dose sensor off under **Configure**.
 
+### Acid Dose Is Unavailable
+
+There is no acid dose when a reading is likely to be wrong: pH outside 6-9, total alkalinity
+above 500 ppm, or borates above 120 ppm. It is also unavailable while the pH, total alkalinity or
+mapped borates sensor has no reading. Retest the water and check the sensor.
+
 ### Calculations Seem Wrong
 
 1. Verify source sensor units — temperature must be in °C or °F; concentrations must be in ppm.

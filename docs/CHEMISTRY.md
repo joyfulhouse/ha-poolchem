@@ -97,7 +97,7 @@ Lowering pH requires acid. The amount depends on:
 
 The formula comes from PoolMath, which says it is only approximately correct at pH 7.2-7.8,
 TA 80-120 and borates near zero. Add acid in steps and retest. There is no acid dose when pH is
-outside 6-9, TA is above 500 ppm or borates are above 200 ppm, because such readings are likely
+outside 6-9, TA is above 500 ppm or borates are above 120 ppm, because such readings are likely
 a sensor fault, or when a mapped borates sensor has no reading.
 
 The acid dose is 0 when pH is at or below target. The integration does not recommend a

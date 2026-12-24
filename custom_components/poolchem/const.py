@@ -122,11 +122,12 @@ DEFAULT_BORATES: Final = 0
 
 # Readings outside these limits give no acid dose, because a faulty reading would
 # recommend gallons of acid. PoolMath only accepts pH 6-9. The TA and borates
-# limits are sanity checks well above any level a pool is run at.
+# limits are sanity checks, not from a source: TA is well above normal pool levels, and
+# borates is just above the highest target that can be set (100 ppm).
 ACID_DOSE_MIN_PH: Final = 6.0
 ACID_DOSE_MAX_PH: Final = 9.0
 ACID_DOSE_MAX_TA: Final = 500
-ACID_DOSE_MAX_BORATES: Final = 200
+ACID_DOSE_MAX_BORATES: Final = 120
 
 # Sensor keys
 SENSOR_CSI: Final = "csi"

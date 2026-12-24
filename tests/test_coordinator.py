@@ -228,6 +228,8 @@ async def test_coordinator_minimal_config(
     # CSI/LSI should still work with defaults for optional sensors
     assert coordinator.data.csi is not None
     assert coordinator.data.lsi is not None
+    # Without a borates sensor the pool is assumed to have none
+    assert coordinator.data.dose_acid is not None
 
 
 @pytest.mark.parametrize("cya_state", [STATE_UNAVAILABLE, "nan", "-1"])
@@ -308,6 +310,8 @@ async def test_acid_dose_size_and_direction(
         ("sensor.pool_ta", "8000", False),
         ("sensor.pool_ta", "nan", False),
         ("sensor.pool_borates", "50", True),
+        ("sensor.pool_borates", "100", True),
+        ("sensor.pool_borates", "121", False),
         ("sensor.pool_borates", "5000", False),
         ("sensor.pool_borates", STATE_UNAVAILABLE, False),
     ],
