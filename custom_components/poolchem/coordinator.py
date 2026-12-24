@@ -200,7 +200,6 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
     config_entry: ConfigEntry
     _unsubscribe: Callable[[], None] | None = None
     _cancel_test_timer: Callable[[], None] | None = None
-    _wrong_test_time: datetime | None = None
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator.
@@ -218,6 +217,8 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         self.config_entry = entry
         self._entity_map: dict[str, str | None] = self._build_entity_map()
         self._ignored_keys: frozenset[str] = frozenset()
+        # By entry, and not in the coordinator: every settings change creates a new one
+        self._wrong_test_times: dict[str, datetime] = hass.data.setdefault(DOMAIN, {})
 
     def _build_entity_map(self) -> dict[str, str | None]:
         """Build mapping of config keys to entity IDs."""
@@ -427,8 +428,8 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             return ReadingStatus.TEST_TIME_INVALID
         # A time in the future is wrong, and stays wrong when that moment has come
         if tested > now + TEST_TIME_TOLERANCE:
-            self._wrong_test_time = tested
-        if tested == self._wrong_test_time:
+            self._wrong_test_times[self.config_entry.entry_id] = tested
+        if tested == self._wrong_test_times.get(self.config_entry.entry_id):
             return ReadingStatus.TEST_TIME_INVALID
 
         data.test_valid_until = tested + self.max_test_age

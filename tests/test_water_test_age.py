@@ -221,7 +221,7 @@ async def test_future_test_time_stays_wrong(
     set_test_age(hass, timedelta(hours=-1, seconds=-1))
     wrong_time = hass.states.get(TEST_TIME)
     assert wrong_time is not None
-    await setup_pool(
+    entry = await setup_pool(
         hass,
         mock_config_entry_data_saltwater,
         **{CONF_TEST_TIME_ENTITY: TEST_TIME},
@@ -237,6 +237,14 @@ async def test_future_test_time_stays_wrong(
     await recalculate(timedelta(minutes=1))
     hass.states.async_set(TEST_TIME, wrong_time.state)
     await recalculate(timedelta(minutes=2))
+    assert status(hass) == "test_time_invalid"
+
+    # Changing any setting or target reloads the integration
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_TARGET_PH: 7.4}
+    )
+    await hass.async_block_till_done()
+    assert states(hass, DOSES + INDICES) == {STATE_UNAVAILABLE}
     assert status(hass) == "test_time_invalid"
 
     # A new test with the right time is used
@@ -372,6 +380,48 @@ async def test_existing_pool_is_unchanged_but_notified(
 
     await hass.config_entries.async_remove(entry.entry_id)
     assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_another_sensor_is_not_live(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data_saltwater: dict[str, Any],
+) -> None:
+    """A live chlorine probe that is replaced by a helper counts as a test result."""
+    set_test_age(hass, timedelta(days=60))
+    entry = await setup_pool(
+        hass,
+        mock_config_entry_data_saltwater,
+        **{
+            CONF_TEST_TIME_ENTITY: TEST_TIME,
+            CONF_LIVE_READINGS: ["ph_entity", "fc_entity"],
+        },
+    )
+    assert states(hass, [CHLORINE]) != {STATE_UNAVAILABLE}
+    hass.states.async_set("input_number.fc", "1.0")
+
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            key: entry.data[key]
+            for key in ("pool_name", "volume_gallons", "pool_type", "surface_type")
+        },
+    )
+    assert result["step_id"] == "reconfigure_entities"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            **{key: value for key, value in entry.data.items() if "_entity" in key},
+            "fc_entity": "input_number.fc",
+        },
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+    assert entry.options[CONF_LIVE_READINGS] == ["ph_entity"]
+    assert states(hass, [CHLORINE]) == {STATE_UNAVAILABLE}
+    assert status(hass) == "test_too_old"
 
 
 async def test_options_set_and_clear_the_test_time(

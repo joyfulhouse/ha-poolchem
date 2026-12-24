@@ -86,6 +86,7 @@ def _update_test_time_issue(hass: HomeAssistant, entry: PoolChemConfigEntry) -> 
 
 async def async_remove_entry(hass: HomeAssistant, entry: PoolChemConfigEntry) -> None:
     """Clean up when a pool is removed."""
+    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     ir.async_delete_issue(hass, DOMAIN, _test_time_issue_id(entry))
 
 

@@ -97,6 +97,9 @@ stops using them when it knows when the water was tested.
   today's date, so set it to the time of your last full test before you choose it here.
 - **All readings are live:** select all of them under Live readings.
 
+When you choose another sensor for a live reading with **Reconfigure**, it counts as a test result until
+you mark it as live again under **Configure**.
+
 **The test time applies to all readings that are not live.** If only some of them are new, the old ones
 count as new too, and can give a wrong dose:
 

@@ -245,6 +245,14 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
                     del self._data[key]
             self._data.update(filtered_input)
 
+            # Another sensor counts as a test result until it is marked as live
+            old = self._reconfigure_entry.data  # type: ignore[union-attr]
+            self._options[CONF_LIVE_READINGS] = [
+                key
+                for key in self._options.get(CONF_LIVE_READINGS, [])
+                if self._data.get(key) and self._data[key] == old.get(key)
+            ]
+
             # Update the config entry
             return self.async_update_reload_and_abort(
                 self._reconfigure_entry,  # type: ignore[arg-type]
