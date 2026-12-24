@@ -120,15 +120,26 @@ DEFAULT_SALT: Final = 0
 DEFAULT_TDS: Final = 1000
 DEFAULT_BORATES: Final = 0
 
-# A pH outside this range is a sensor fault, not a reading. PoolMath uses the same limits.
-MIN_PH: Final = 6.0
-MAX_PH: Final = 9.0
-
-# Readings above these limits give no acid dose, because a faulty reading would
-# recommend gallons of acid. They are sanity checks, not from a source: TA is well above
-# normal pool levels, and borates is just above the highest target that can be set (100 ppm).
-ACID_DOSE_MAX_TA: Final = 500
-ACID_DOSE_MAX_BORATES: Final = 120
+# Lowest and highest reading that is used. Anything else counts as no reading, because
+# it is more likely a sensor fault, or a pump that is off, than real water. The limits
+# are wide on purpose: they catch faults, they are not targets.
+# - pH: the range PoolMath accepts (troublefreepool.com/calc.html).
+# - FC: twice the highest shock level in the TFP chart (39 ppm at CYA 100).
+# - TA, CH, CYA: twice the LaMotte SpinTouch ranges (250, 800 and 150 ppm).
+# - Borates: 1.5 times the SpinTouch range (80 ppm), above the highest target (100 ppm).
+# - Salt: just above seawater (about 35,000 ppm).
+# - Temperature: above freezing, up to the limit of pypoolchem. Spas run up to 104 F.
+# TA, CH and salt are never 0 in pool water. FC, CYA and borates can be.
+PLAUSIBLE_RANGES: Final[dict[str, tuple[float, float]]] = {
+    CONF_TEMP_ENTITY: (33, 120),  # Fahrenheit
+    CONF_PH_ENTITY: (6, 9),
+    CONF_FC_ENTITY: (0, 80),
+    CONF_TA_ENTITY: (1, 500),
+    CONF_CH_ENTITY: (1, 1600),
+    CONF_CYA_ENTITY: (0, 300),
+    CONF_SALT_ENTITY: (1, 40000),
+    CONF_BORATES_ENTITY: (0, 120),
+}
 
 # Sensor keys
 SENSOR_CSI: Final = "csi"

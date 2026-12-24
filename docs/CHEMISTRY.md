@@ -96,9 +96,8 @@ Lowering pH requires acid. The amount depends on:
 - Borates (if present, affect buffering)
 
 The formula comes from PoolMath, which says it is only approximately correct at pH 7.2-7.8,
-TA 80-120 and borates near zero. Add acid in steps and retest. There is no acid dose when pH is
-outside 6-9, TA is above 500 ppm or borates are above 120 ppm, because such readings are likely
-a sensor fault, or when a mapped borates sensor has no reading.
+TA 80-120 and borates near zero. Add acid in steps and retest. There is no acid dose without a
+plausible reading for pH, TA and, if mapped, borates.
 
 Check the `notes` attribute of the dose sensors before dosing. For example, below 50 ppm TA it warns
 that acid can overshoot: raise TA first, or add the acid in small steps.
@@ -169,6 +168,29 @@ Raising salt uses pool salt.
 ```
 Pounds = (Target Salt - Current Salt) × Pool Gallons × 0.00000837
 ```
+
+## Plausible Readings
+
+A reading outside these limits counts as no reading. The doses that need it are unavailable. So are
+CSI and LSI, except that they don't use free chlorine. The limits are wide on purpose: they catch
+sensor faults, they are not targets.
+
+| Reading | Used from | to | Based on |
+|---------|-----------|----|----------|
+| Temperature | 33 °F | 120 °F | Above freezing. Spas run up to 104 °F |
+| pH | 6 | 9 | The range [PoolMath](https://www.troublefreepool.com/calc.html) accepts |
+| Free chlorine | 0 ppm | 80 ppm | Twice the highest shock level in the [TFP chart](https://www.troublefreepool.com/blog/2019/01/18/free-chlorine-and-cyanuric-acid-relationship-explained/) (39 ppm) |
+| Total alkalinity | 1 ppm | 500 ppm | Twice the [SpinTouch](https://lamotte.com/product/mobile-waterlink-spin-touch-3581/) test range (250 ppm) |
+| Calcium hardness | 1 ppm | 1600 ppm | Twice the SpinTouch test range (800 ppm) |
+| Cyanuric acid | 0 ppm | 300 ppm | Twice the SpinTouch test range (150 ppm) |
+| Salt | 1 ppm | 40000 ppm | Just above seawater (about 35000 ppm) |
+| Borates | 0 ppm | 120 ppm | 1.5 times the SpinTouch test range (80 ppm) |
+
+Two faults can't be detected:
+
+- A free chlorine, cyanuric acid or borates reading of 0 can be real, so it is used.
+- Home Assistant doesn't know when the water was tested, so old readings are used. Test the water
+  again before dosing.
 
 ## Temperature Effects
 

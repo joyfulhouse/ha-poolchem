@@ -11,33 +11,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade
 
-- **Dose values change a lot.** Recheck any automation, notification or dashboard that uses them.
-  Test the water before dosing, and follow the product label.
+- **Dose values change a lot, acid most of all.** Acid doses rise about 50 times without borates, and
+  about 500 times with 50 ppm borates. For pH 7.8 to 7.6 in 10,000 gal at TA 100, with 31.45% acid:
+
+  | Borates | 0.1.1 | 0.2.0 |
+  |---|---|---|
+  | 0 ppm | 0.11 fl oz | 5.93 fl oz |
+  | 50 ppm | 0.03 fl oz | 16.63 fl oz |
+
+- Before you use a dose: test the water, compare the dose with another calculator and the product
+  label, add part of it, let it mix, and test again. Old readings give wrong doses, and with borates
+  in the water the borates reading matters most.
+- Recheck any automation, notification or dashboard that uses these values.
 - Existing pools and targets need no migration. If you dose with dry acid, cal-hypo, dichlor or
   trichlor, Home Assistant pauses long-term statistics for that sensor until you accept the new unit
   under Settings > System > Repairs.
 
 ### Fixed
 
-- Acid doses were about 60 times too small. pypoolchem 0.1.1 used water temperature where the
+- Acid doses were far too small. pypoolchem 0.1.1 used water temperature where the
   formula needs pH. The integration now requires pypoolchem 0.2.0.
 - The acid dose is 0 when pH is below target. It used to show an amount of acid, which would have
   lowered pH further.
 - Liquid chlorine doses were too small and rise by about 22-28%. Cal-hypo doses rise by about 12%.
 - LSI was 0.4 too high. CSI and the water balance state do not change.
 - Stabilizer, salt and borates doses are unavailable when there is no reading. They used to assume
-  0 ppm and recommend a full dose, including while a mapped sensor was offline. A salt reading of 0
-  also counts as no reading, because some sensors report 0 while the pump is off.
+  0 ppm and recommend a full dose, including while a mapped sensor was offline.
 - Dry acid and solid chlorine doses use ounces by weight. They were labelled as fluid ounces.
 - The `amount_volume` attribute is in cups. It held fluid ounces labelled as cups. Trichlor no longer
   has this attribute, because its volume is not known.
-- NaN, infinite and negative source values are ignored.
-- A pH reading outside 6-9 is treated as missing, so CSI, LSI and their target values are
-  unavailable, and both water balance sensors are unknown. A probe reading 0 used to show a CSI of
-  about -7.5. An alert on `severely_corrosive` no longer fires for such readings.
-- There is no acid dose when pH is outside 6-9, total alkalinity is above 500 ppm, borates are
-  above 120 ppm, or a mapped borates sensor is offline. A faulty reading could otherwise recommend
-  gallons of acid.
+- Readings that can't be real count as missing, and so does a mapped sensor that is offline. There is
+  then no dose, CSI or LSI that depends on them, and both water balance sensors are unknown. The
+  limits are in [CHEMISTRY.md](docs/CHEMISTRY.md#plausible-readings). For example, a pH probe that
+  reads 0 while the pump is off used to show a CSI of about -7.5.
+- CSI and LSI no longer assume 0 ppm for a mapped stabilizer, salt or borates sensor without a
+  reading. The default is only used when no sensor is mapped.
+- An alert on `severely_corrosive` does not fire when the pH reads outside 6-9, because the state is
+  then `unknown`.
 - The borates dose now has a note with the muriatic acid that borax needs to offset its pH rise.
 - `input_number` helpers can be selected as sources, as documented.
 - The device page shows the right version and links to this repository.

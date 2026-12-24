@@ -43,8 +43,6 @@ from pypoolchem.dosing.calculator import DosingResult
 from pypoolchem.dosing.chemicals import get_chemical
 
 from .const import (
-    ACID_DOSE_MAX_BORATES,
-    ACID_DOSE_MAX_TA,
     ACID_DRY_ACID,
     ACID_MURIATIC_14_5,
     ACID_MURIATIC_28_3,
@@ -112,8 +110,7 @@ from .const import (
     DEFAULT_TARGET_TA,
     DEFAULT_TDS,
     DOMAIN,
-    MAX_PH,
-    MIN_PH,
+    PLAUSIBLE_RANGES,
     PoolType,
     WaterBalanceState,
 )
@@ -346,17 +343,14 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         # Get required values
         temp_f = self._get_temperature()
         ph = self._get_numeric(CONF_PH_ENTITY)
-        if ph is not None and not MIN_PH <= ph <= MAX_PH:
-            ph = None
         fc = self._get_numeric(CONF_FC_ENTITY)
         ta = self._get_numeric(CONF_TA_ENTITY)
         ch = self._get_numeric(CONF_CH_ENTITY)
 
-        # Balance calculations fall back to defaults when these are missing.
         # Doses need the actual reading: assuming 0 ppm would recommend a full dose.
+        # Balance calculations use a default only when no sensor is mapped.
         cya_reading = self._get_numeric(CONF_CYA_ENTITY)
-        # Some salt sensors report 0 while the pump is off. Real pool water has some salt.
-        salt_reading = self._get_numeric(CONF_SALT_ENTITY) or None
+        salt_reading = self._get_numeric(CONF_SALT_ENTITY)
         borates_reading = self._get_numeric(CONF_BORATES_ENTITY)
         cya = cya_reading or DEFAULT_CYA
         salt = salt_reading or DEFAULT_SALT
@@ -364,11 +358,29 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         borates = borates_reading or DEFAULT_BORATES
 
         # Check if we have enough data for water balance calculations
-        can_calculate_balance = all(v is not None for v in [temp_f, ph, ta, ch])
+        missing = [
+            name
+            for name, value in (
+                ("temperature", temp_f),
+                ("pH", ph),
+                ("TA", ta),
+                ("CH", ch),
+            )
+            if value is None
+        ]
+        missing += [
+            name
+            for name, key, value in (
+                ("CYA", CONF_CYA_ENTITY, cya_reading),
+                ("salt", CONF_SALT_ENTITY, salt_reading),
+                ("borates", CONF_BORATES_ENTITY, borates_reading),
+            )
+            if value is None and self._entity_map.get(key)
+        ]
 
-        if can_calculate_balance:
+        if not missing:
             try:
-                # We've verified these are not None in can_calculate_balance
+                # We've verified these are not None above
                 assert ph is not None
                 assert temp_f is not None
                 assert ta is not None
@@ -411,18 +423,9 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
 
             except Exception as err:
                 errors.append(f"Water balance calculation failed: {err}")
-                _LOGGER.exception("Failed to calculate water balance")
+                _LOGGER.debug("Water balance calculation failed: %s", err)
         else:
-            missing = []
-            if temp_f is None:
-                missing.append("temperature")
-            if ph is None:
-                missing.append("pH")
-            if ta is None:
-                missing.append("TA")
-            if ch is None:
-                missing.append("CH")
-            errors.append(f"Missing required sensors: {', '.join(missing)}")
+            errors.append(f"No plausible reading for: {', '.join(missing)}")
 
         # Calculate FC/CYA ratio if we have FC
         if fc is not None and cya > 0:
@@ -467,16 +470,20 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         except (ValueError, TypeError):
             return None
 
-        if not math.isfinite(value):
-            return None
-
         # Check unit of measurement and convert if necessary
         unit = state.attributes.get("unit_of_measurement")
         if unit == UnitOfTemperature.CELSIUS:
             # Convert Celsius to Fahrenheit
             value = (value * 9 / 5) + 32
 
-        return value
+        return self._plausible(CONF_TEMP_ENTITY, value)
+
+    @staticmethod
+    def _plausible(key: str, value: float) -> float | None:
+        """Return the value, or None if it can't be a real reading."""
+        # Comparisons with NaN are false, so NaN is rejected too
+        low, high = PLAUSIBLE_RANGES.get(key, (0, math.inf))
+        return value if low <= value <= high and math.isfinite(value) else None
 
     def _get_numeric(self, key: str) -> float | None:
         """Get numeric value from entity state."""
@@ -493,8 +500,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         except (ValueError, TypeError):
             return None
 
-        # NaN, infinity and negative values are sensor faults, not readings
-        return value if math.isfinite(value) and value >= 0 else None
+        return self._plausible(key, value)
 
     def _determine_balance_state(self, csi: float) -> WaterBalanceState:
         """Determine water balance state from CSI using TFP thresholds."""
@@ -534,9 +540,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             self._is_dose_enabled(CONF_ENABLE_DOSE_ACID, DEFAULT_ENABLE_DOSE_ACID)
             and ph is not None
             and ta is not None
-            and ta <= ACID_DOSE_MAX_TA
             and acid_borates is not None
-            and acid_borates <= ACID_DOSE_MAX_BORATES
         ):
             try:
                 temp = temp_f or 80  # Default temp if not available

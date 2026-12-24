@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 import json
 from pathlib import Path
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.poolchem.const import (
     CONF_ACID_TYPE,
@@ -257,3 +262,47 @@ async def test_saltwater_pool_has_salt_sensor(
     # Salt dose sensor should exist for saltwater pools
     salt_state = hass.states.get("sensor.salt_pool_salt_dose")
     assert salt_state is not None
+
+
+async def test_ph_drops_to_zero_and_comes_back(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+) -> None:
+    """A pH probe that reads 0 while the pump is off gives no dose and no index."""
+    hass.states.async_set("sensor.pool_ph", "7.8")
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    entity_ids = [
+        f"sensor.test_pool_{key}"
+        for key in ("acid_dose", "csi", "lsi", "target_csi", "target_lsi")
+    ]
+    now = dt_util.utcnow()
+
+    async def states_at_ph(ph: str) -> list[str]:
+        """Change pH and let the coordinator's refresh cooldown pass."""
+        nonlocal now
+        hass.states.async_set("sensor.pool_ph", ph)
+        await hass.async_block_till_done()
+        now += timedelta(seconds=30)
+        async_fire_time_changed(hass, now)
+        await hass.async_block_till_done()
+        states = [hass.states.get(entity_id) for entity_id in entity_ids]
+        return [state.state for state in states if state is not None]
+
+    before = await states_at_ph("7.8")
+    assert len(before) == len(entity_ids)
+    assert "unavailable" not in before
+
+    assert await states_at_ph("0.0") == ["unavailable"] * len(entity_ids)
+    balance = hass.states.get("sensor.test_pool_water_balance")
+    assert balance is not None
+    assert balance.state == "unknown"
+
+    assert await states_at_ph("7.8") == before
+    balance = hass.states.get("sensor.test_pool_water_balance")
+    assert balance is not None
+    assert balance.state != "unknown"

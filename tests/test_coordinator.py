@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.poolchem.const import (
+    CONF_BORATES_ENTITY,
     CONF_ENABLE_DOSE_BORATES,
     CONF_ENABLE_DOSE_SALT,
+    CONF_TARGET_BORATES,
     DOMAIN,
     WaterBalanceState,
 )
@@ -257,8 +259,9 @@ async def test_no_dose_without_a_reading(
     assert data.dose_salt is None
     assert data.dose_borates is None
     assert data.fc_is_adequate is None
-    # Water balance still falls back to defaults
-    assert data.csi is not None
+    # A mapped sensor without a reading must not be replaced by a default
+    assert data.csi is None
+    assert data.balance_state is WaterBalanceState.UNKNOWN
 
 
 async def test_measured_zero_is_dosed(
@@ -354,4 +357,92 @@ async def test_no_water_balance_from_an_impossible_ph(
     assert data.csi is None
     assert data.lsi is None
     assert data.balance_state is WaterBalanceState.UNKNOWN
-    assert data.errors == ["Missing required sensors: pH"]
+    assert data.errors == ["No plausible reading for: pH"]
+
+
+DOSES = {
+    "sensor.pool_ph": "dose_acid",
+    "sensor.pool_fc": "dose_chlorine",
+    "sensor.pool_ta": "dose_alkalinity",
+    "sensor.pool_ch": "dose_calcium",
+    "sensor.pool_cya": "dose_cya",
+    "sensor.pool_salt": "dose_salt",
+    "sensor.pool_borates": "dose_borates",
+}
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "low", "high", "too_low", "too_high"),
+    [
+        ("sensor.pool_temp", "33", "120", "32", "121"),
+        ("sensor.pool_ph", "6", "9", "0.0", "9.1"),
+        ("sensor.pool_fc", "0", "80", "-0.1", "81"),
+        ("sensor.pool_ta", "50", "500", "0", "501"),
+        ("sensor.pool_ch", "1", "1600", "0", "1601"),
+        ("sensor.pool_cya", "0", "150", "-1", "301"),
+        ("sensor.pool_salt", "1", "40000", "0", "40001"),
+        ("sensor.pool_borates", "0", "20", "-1", "121"),
+    ],
+)
+async def test_implausible_readings_give_no_result(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data_saltwater: dict[str, Any],
+    entity_id: str,
+    low: str,
+    high: str,
+    too_low: str,
+    too_high: str,
+) -> None:
+    """Every input is checked, and plausible extremes still work."""
+    unit = {"unit_of_measurement": UnitOfTemperature.FAHRENHEIT}
+    attributes = unit if entity_id == "sensor.pool_temp" else {}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            **mock_config_entry_data_saltwater,
+            CONF_BORATES_ENTITY: "sensor.pool_borates",
+        },
+        options={CONF_ENABLE_DOSE_SALT: True, CONF_ENABLE_DOSE_BORATES: True},
+    )
+    entry.add_to_hass(hass)
+    coordinator = await async_setup_coordinator(hass, entry)
+    dose = DOSES.get(entity_id)
+
+    for value in (low, high):
+        hass.states.async_set(entity_id, value, attributes)
+        await coordinator.async_refresh()
+        assert coordinator.data.csi is not None, value
+        if dose:
+            assert getattr(coordinator.data, dose) is not None, value
+
+    for value in (too_low, too_high, "nan", "inf", STATE_UNKNOWN, STATE_UNAVAILABLE):
+        hass.states.async_set(entity_id, value, attributes)
+        await coordinator.async_refresh()
+        if entity_id != "sensor.pool_fc":  # The indices don't use FC
+            assert coordinator.data.csi is None, value
+            assert coordinator.data.lsi is None, value
+            assert coordinator.data.balance_state is WaterBalanceState.UNKNOWN
+        if dose:
+            assert getattr(coordinator.data, dose) is None, value
+
+
+async def test_acid_dose_never_assumes_borates(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data_minimal: dict[str, Any],
+) -> None:
+    """Without a borates sensor the acid dose is the one for water without borates."""
+    hass.states.async_set("sensor.pool_ph", "7.8")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=mock_config_entry_data_minimal,
+        options={CONF_TARGET_BORATES: 50},
+    )
+    entry.add_to_hass(hass)
+
+    data = (await async_setup_coordinator(hass, entry)).data
+
+    # 50 ppm of borates would need almost three times as much
+    assert data.dose_acid is not None
+    assert data.dose_acid.amount == pytest.approx(11.93, abs=0.01)

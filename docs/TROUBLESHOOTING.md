@@ -15,9 +15,9 @@ Common problems with Pool Chem and how to resolve them.
 1. Verify source sensors have valid numeric values (not "unavailable" or "unknown").
 2. Confirm that all required sensors (temperature, pH, FC, TA, CH) are mapped and reporting.
 3. Check the temperature sensor's `unit_of_measurement` attribute — it must be `°C` or `°F`.
-4. Check that pH is between 6 and 9. A reading outside that range is treated as missing.
-   It is usually a sensor fault, or a pump that is off, but it can be real. If the pump is running,
-   test the pH by hand right away.
+4. Check that every reading is within the [plausible limits](CHEMISTRY.md#plausible-readings). Others
+   count as missing. The cause is usually a sensor fault, or a pump that is off, but a pH outside 6-9
+   can be real. If the pump is running, test it by hand right away.
 5. Review Home Assistant logs for calculation errors.
 
 ### Stabilizer, Salt or Borates Dose Is Unavailable
@@ -28,9 +28,8 @@ dose sensor off under **Configure**.
 
 ### Acid Dose Is Unavailable
 
-There is no acid dose when a reading is likely to be wrong: pH outside 6-9, total alkalinity
-above 500 ppm, or borates above 120 ppm. It is also unavailable while the pH, total alkalinity or
-mapped borates sensor has no reading. Retest the water and check the sensor.
+The acid dose needs a [plausible reading](CHEMISTRY.md#plausible-readings) for pH, total alkalinity
+and, if mapped, borates. Retest the water and check the sensors.
 
 ### Calculations Seem Wrong
 
