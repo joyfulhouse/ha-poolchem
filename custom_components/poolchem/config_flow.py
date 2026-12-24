@@ -78,8 +78,15 @@ _LOGGER = logging.getLogger(__name__)
 SOURCE_ENTITY_CONFIG = EntitySelectorConfig(domain=["sensor", "input_number"])
 
 
-def _water_test_schema(current: Mapping[str, Any]) -> vol.Schema:
-    """Return the form for the water test age."""
+def _water_test_schema(
+    current: Mapping[str, Any], entities: Mapping[str, Any]
+) -> vol.Schema:
+    """Return the form for the water test age.
+
+    Only mapped readings can be live: one that is mapped later is a test result.
+    """
+    mapped = [key for key in TEST_READINGS if entities.get(key)]
+    live = [key for key in current.get(CONF_LIVE_READINGS, []) if key in mapped]
     return vol.Schema(
         {
             vol.Optional(
@@ -105,11 +112,9 @@ def _water_test_schema(current: Mapping[str, Any]) -> vol.Schema:
                     unit_of_measurement="days",
                 )
             ),
-            vol.Optional(
-                CONF_LIVE_READINGS, default=current.get(CONF_LIVE_READINGS, [])
-            ): SelectSelector(
+            vol.Optional(CONF_LIVE_READINGS, default=live): SelectSelector(
                 SelectSelectorConfig(
-                    options=TEST_READINGS,
+                    options=mapped,
                     multiple=True,
                     mode=SelectSelectorMode.LIST,
                     translation_key="live_readings",
@@ -478,7 +483,8 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
             )
 
         return self.async_show_form(
-            step_id="water_test", data_schema=_water_test_schema(self._options)
+            step_id="water_test",
+            data_schema=_water_test_schema(self._options, self._data),
         )
 
 
@@ -609,5 +615,7 @@ class OptionsFlowHandler(OptionsFlow):
 
         return self.async_show_form(
             step_id="water_test",
-            data_schema=_water_test_schema(self.config_entry.options),
+            data_schema=_water_test_schema(
+                self.config_entry.options, self.config_entry.data
+            ),
         )

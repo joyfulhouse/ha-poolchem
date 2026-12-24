@@ -34,7 +34,7 @@
       },
       "water_test": {
         "title": "Water Test Age",
-        "description": "Old test results are not used, so they can't lead to a dose. Choose the entity that says when the water was tested, such as Report Time from a SpinTouch, or a date and time helper that you set after each test. Without it, readings of any age are used.",
+        "description": "Old test results are not used, so they can't lead to a dose. Choose the entity that says when the water was tested, such as Report Time from a SpinTouch, or a date and time helper. Without it, readings of any age are used.\n\n**The time applies to all readings that are not live.** After a test, enter every reading first and set the helper last. Don't change it after a test of only some readings, because the other old readings would count as new. A new helper starts at today's date: set it to the time of your last full test before you choose it here.",
         "data": {
           "test_time_entity": "Time of the last water test",
           "max_test_age_days": "Oldest test to use",
@@ -90,7 +90,7 @@
       },
       "water_test": {
         "title": "Water Test Age",
-        "description": "Old test results are not used, so they can't lead to a dose. Choose the entity that says when the water was tested, such as Report Time from a SpinTouch, or a date and time helper that you set after each test. Without it, readings of any age are used.",
+        "description": "Old test results are not used, so they can't lead to a dose. Choose the entity that says when the water was tested, such as Report Time from a SpinTouch, or a date and time helper. Without it, readings of any age are used.\n\n**The time applies to all readings that are not live.** After a test, enter every reading first and set the helper last. Don't change it after a test of only some readings, because the other old readings would count as new. A new helper starts at today's date: set it to the time of your last full test before you choose it here.",
         "data": {
           "test_time_entity": "Time of the last water test",
           "max_test_age_days": "Oldest test to use",
@@ -149,6 +149,7 @@
         "ch_entity": "Calcium hardness",
         "cya_entity": "Cyanuric acid (stabilizer)",
         "salt_entity": "Salt",
+        "tds_entity": "Total dissolved solids",
         "borates_entity": "Borates"
       }
     }

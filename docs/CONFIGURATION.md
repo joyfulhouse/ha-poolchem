@@ -93,16 +93,28 @@ stops using them when it knows when the water was tested.
 
 - **LaMotte SpinTouch:** choose **Report Time**, which is when the water was tested. **Last Reading** is
   when Home Assistant received the result.
-- **Other tests:** create a **Date and/or time** helper with both date and time, and set it after each test.
+- **Other tests:** create a **Date and/or time** helper with both date and time. A new helper starts at
+  today's date, so set it to the time of your last full test before you choose it here.
 - **All readings are live:** select all of them under Live readings.
+
+**The test time applies to all readings that are not live.** If only some of them are new, the old ones
+count as new too, and can give a wrong dose:
+
+- After a test, enter every reading first and set the helper last.
+- Don't change the helper after a test of only some readings, such as pH and free chlorine.
+- A SpinTouch disk that doesn't measure a reading leaves its old value in Home Assistant, but the Report
+  Time is new. Use the same type of disk each time, or don't map the readings it doesn't measure.
 
 When the test is too old, or its time is missing or in the future, its readings are not used. Every
 dose and index that needs one of them is unavailable. `sensor.{pool}_reading_status` says why, and
 its `unused_readings` attribute lists the readings.
 
+If the test time was in the future, correct the clock and test again. Don't wait until that time has
+come: Pool Chem keeps ignoring the test, but it forgets this when Home Assistant restarts.
+
 The 3 days are our choice. Free chlorine and pH change fastest: the CDC tells owners to
 [test both at least twice a day](https://www.cdc.gov/healthy-swimming/about/home-pool-and-hot-tub-water-treatment-and-testing.html).
-You can allow more days, but then test free chlorine and pH again before dosing. Always test again
+You can allow more days, but then do a full test again before dosing. Always test again
 after dosing too: Pool Chem doesn't know what you added.
 
 **Without a test time, readings of any age are used.** This is how pools that were set up before this

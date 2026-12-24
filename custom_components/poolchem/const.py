@@ -166,6 +166,7 @@ READING_NAMES: Final[dict[str, str]] = {
     CONF_CH_ENTITY: "CH",
     CONF_CYA_ENTITY: "CYA",
     CONF_SALT_ENTITY: "salt",
+    CONF_TDS_ENTITY: "TDS",
     CONF_BORATES_ENTITY: "borates",
 }
 

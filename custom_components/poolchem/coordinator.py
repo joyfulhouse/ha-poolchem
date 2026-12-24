@@ -200,6 +200,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
     config_entry: ConfigEntry
     _unsubscribe: Callable[[], None] | None = None
     _cancel_test_timer: Callable[[], None] | None = None
+    _wrong_test_time: datetime | None = None
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator.
@@ -424,8 +425,10 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         data.last_tested = tested = self._get_test_time()
         if tested is None:
             return ReadingStatus.TEST_TIME_INVALID
+        # A time in the future is wrong, and stays wrong when that moment has come
         if tested > now + TEST_TIME_TOLERANCE:
-            self._plan_test_check(tested - TEST_TIME_TOLERANCE)
+            self._wrong_test_time = tested
+        if tested == self._wrong_test_time:
             return ReadingStatus.TEST_TIME_INVALID
 
         data.test_valid_until = tested + self.max_test_age
@@ -463,7 +466,8 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
         borates_reading = self._get_numeric(CONF_BORATES_ENTITY)
         cya = cya_reading or DEFAULT_CYA
         salt = salt_reading or DEFAULT_SALT
-        tds = self._get_numeric(CONF_TDS_ENTITY) or DEFAULT_TDS
+        tds_reading = self._get_numeric(CONF_TDS_ENTITY)
+        tds = tds_reading or DEFAULT_TDS
         borates = borates_reading or DEFAULT_BORATES
 
         # Check if we have enough data for water balance calculations
@@ -475,6 +479,7 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             CONF_CH_ENTITY: ch,
             CONF_CYA_ENTITY: cya_reading,
             CONF_SALT_ENTITY: salt_reading,
+            CONF_TDS_ENTITY: tds_reading,
             CONF_BORATES_ENTITY: borates_reading,
         }
         unused = [
@@ -488,8 +493,12 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             if unused and not test_rejected
             else test_status
         )
-        # The indices don't use free chlorine
-        missing = [READING_NAMES[key] for key in unused if key != CONF_FC_ENTITY]
+        # The indices don't use free chlorine, and work without a TDS reading
+        missing = [
+            READING_NAMES[key]
+            for key in unused
+            if key not in (CONF_FC_ENTITY, CONF_TDS_ENTITY)
+        ]
 
         if not missing:
             try:

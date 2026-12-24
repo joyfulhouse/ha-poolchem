@@ -52,6 +52,8 @@ async def async_get_config_entry_diagnostics(
                     "error": "Entity not found",
                 }
 
+    test_time = hass.states.get(coordinator.test_time_entity or "")
+
     diagnostics: dict[str, Any] = {
         "config_entry": {
             "entry_id": entry.entry_id,
@@ -63,6 +65,7 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
         },
         "source_sensors": source_sensors,
+        "test_time_state": test_time.state if test_time else None,
         "coordinator": {
             "pool_name": coordinator.pool_name,
             "pool_volume": coordinator.pool_volume,

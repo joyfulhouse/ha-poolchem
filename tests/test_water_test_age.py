@@ -8,7 +8,7 @@ from typing import Any
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 import pytest
@@ -27,6 +27,7 @@ from custom_components.poolchem.const import (
     DOMAIN,
     TEST_READINGS,
 )
+from custom_components.poolchem.diagnostics import async_get_config_entry_diagnostics
 
 TEST_TIME = "sensor.water_test_time"
 STATUS = "sensor.salt_pool_reading_status"
@@ -87,7 +88,7 @@ def status(hass: HomeAssistant) -> str:
 @pytest.mark.parametrize(
     ("age", "options", "used"),
     [
-        (timedelta(minutes=-30), {}, True),  # Clocks may differ a little
+        (timedelta(hours=-1), {}, True),  # Clocks may differ a little
         (timedelta(days=3, seconds=-1), {}, True),
         (timedelta(days=3), {}, False),
         (timedelta(days=60), {}, False),
@@ -108,7 +109,7 @@ async def test_old_test_gives_no_dose(
     set_test_age(hass, age)
     await setup_pool(
         hass,
-        mock_config_entry_data_saltwater,
+        {**mock_config_entry_data_saltwater, "tds_entity": "sensor.pool_tds"},
         **{CONF_TEST_TIME_ENTITY: TEST_TIME},
         **options,
     )
@@ -130,6 +131,7 @@ async def test_old_test_gives_no_dose(
         "CH",
         "CYA",
         "salt",
+        "TDS",
         "borates",
     ]
     assert state.attributes["last_tested"] == (dt_util.utcnow() - age).isoformat()
@@ -196,6 +198,82 @@ async def test_invalid_test_time_gives_no_dose(
 
     assert states(hass, DOSES + INDICES) == {STATE_UNAVAILABLE}
     assert status(hass) == "test_time_invalid"
+
+
+async def test_future_test_time_stays_wrong(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_source_entities: None,
+    mock_config_entry_data_saltwater: dict[str, Any],
+) -> None:
+    """A wrong clock doesn't make an old test count as new when that date comes."""
+
+    async def recalculate(after: timedelta) -> None:
+        """Let time pass, and change a reading so that everything is calculated."""
+        freezer.tick(after)
+        async_fire_time_changed(hass)
+        hass.states.async_set("sensor.pool_ph", str(7.7 + after.days / 1000))
+        await hass.async_block_till_done()
+        freezer.tick(timedelta(seconds=30))  # Refresh cooldown
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    set_test_age(hass, timedelta(hours=-1, seconds=-1))
+    wrong_time = hass.states.get(TEST_TIME)
+    assert wrong_time is not None
+    await setup_pool(
+        hass,
+        mock_config_entry_data_saltwater,
+        **{CONF_TEST_TIME_ENTITY: TEST_TIME},
+    )
+    assert status(hass) == "test_time_invalid"
+
+    await recalculate(timedelta(days=1))
+    assert states(hass, DOSES + INDICES) == {STATE_UNAVAILABLE}
+    assert status(hass) == "test_time_invalid"
+
+    # The entity goes offline and comes back with the same time
+    hass.states.async_set(TEST_TIME, STATE_UNAVAILABLE)
+    await recalculate(timedelta(minutes=1))
+    hass.states.async_set(TEST_TIME, wrong_time.state)
+    await recalculate(timedelta(minutes=2))
+    assert status(hass) == "test_time_invalid"
+
+    # A new test with the right time is used
+    set_test_age(hass, timedelta(0))
+    await recalculate(timedelta(minutes=3))
+    assert STATE_UNAVAILABLE not in states(hass, DOSES)
+    assert status(hass) == "ok"
+
+    # Losing the test time later removes the doses again
+    hass.states.async_remove(TEST_TIME)
+    await recalculate(timedelta(minutes=4))
+    assert states(hass, DOSES + INDICES) == {STATE_UNAVAILABLE}
+    assert status(hass) == "test_time_invalid"
+
+
+async def test_unload_stops_the_timer_and_diagnostics_show_the_time(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data_saltwater: dict[str, Any],
+) -> None:
+    """Nothing keeps running after unload, and diagnostics help to find a wrong time."""
+    set_test_age(hass, timedelta(days=1))
+    entry = await setup_pool(
+        hass,
+        mock_config_entry_data_saltwater,
+        **{CONF_TEST_TIME_ENTITY: TEST_TIME},
+    )
+    state = hass.states.get(TEST_TIME)
+    assert state is not None
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["test_time_state"] == state.state
+    assert diagnostics["data"]["reading_status"] == "ok"
+
+    coordinator = entry.runtime_data
+    assert coordinator._cancel_test_timer is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert coordinator._cancel_test_timer is None
 
 
 async def test_input_datetime_uses_local_time(
@@ -329,6 +407,10 @@ async def test_options_set_and_clear_the_test_time(
     assert entry.options[CONF_MAX_TEST_AGE_DAYS] == 7
     assert entry.options[CONF_LIVE_READINGS] == ["ph_entity"]
     assert status(hass) == "ok"
+
+    # Only mapped readings can be live, so one that is mapped later is checked
+    with pytest.raises(InvalidData):
+        await save({CONF_LIVE_READINGS: ["tds_entity"]})
 
     await save({})
     assert entry.options[CONF_TEST_TIME_ENTITY] is None
