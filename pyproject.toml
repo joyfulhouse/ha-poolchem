@@ -41,10 +41,6 @@ Issues = "https://github.com/joyfulhouse/ha-poolchem/issues"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-# TEMPORARY, remove before merging: pypoolchem 0.3.0 is not on PyPI yet
-[tool.uv.sources]
-pypoolchem = { git = "https://github.com/joyfulhouse/pypoolchem", rev = "2cd0bf7d0193efc9d72034ba5bd5e76088579384" }
-
 [tool.hatch.build.targets.wheel]
 packages = ["custom_components/poolchem"]
 

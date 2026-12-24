@@ -87,13 +87,14 @@ async def test_coordinator_calculates_lsi(
 @pytest.mark.parametrize(
     ("tds", "lsi"),
     [
-        (None, -0.1),  # No TDS or salt sensor: 1000 ppm
+        (None, -0.27),  # No TDS sensor: the salt reading, 3200 ppm
         ("500", -0.27),  # The salt reading is higher: 3200 ppm
         ("5000", -0.33),
         # An assumed TDS would give a wrong LSI
         ("unavailable", None),
         ("0", None),
         ("-5", None),
+        ("40001", None),
     ],
 )
 async def test_only_lsi_needs_tds(
@@ -106,7 +107,6 @@ async def test_only_lsi_needs_tds(
     """LSI follows the TDS sensor. Without a reading, only LSI is unavailable."""
     if tds is None:
         del mock_config_entry_data["tds_entity"]
-        del mock_config_entry_data["salt_entity"]
     else:
         hass.states.async_set("sensor.pool_tds", tds)
     entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
@@ -120,6 +120,22 @@ async def test_only_lsi_needs_tds(
     assert data.target_csi is not None
     assert data.dose_acid is not None
     assert data.unused_readings == ([] if lsi is not None else ["TDS"])
+
+
+async def test_lsi_without_tds_and_salt_sensor(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+) -> None:
+    """Without both sensors, TDS counts as 1000 ppm."""
+    del mock_config_entry_data["tds_entity"]
+    del mock_config_entry_data["salt_entity"]
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+
+    data = (await async_setup_coordinator(hass, entry)).data
+
+    assert data.lsi == pytest.approx(-0.1, abs=0.02)
 
 
 async def test_coordinator_calculates_fc_cya_ratio(

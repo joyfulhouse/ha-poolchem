@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Old water tests no longer have to lead to a dose. Results older than 3 days, or the number of days you
-  set, are not used, and the doses and indices that need them are unavailable (#8).
+- Old water tests no longer have to lead to a dose. Once the test time is set, results older than 3 days,
+  or the number of days you set, are not used. The doses and indices that need them are unavailable (#8).
 - A **Reading Status** sensor says why values are unavailable: the water test is too old, its time is
   missing or wrong, or a reading is missing.
 - You can mark readings from a permanent sensor, such as a pH probe, as live. They have no age limit.
@@ -33,8 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - LSI accounts for total dissolved solids, using the TDS or the salt reading, whichever is higher. It
   used to assume about 500 ppm. The integration now requires pypoolchem 0.3.x.
-- LSI is unavailable when a TDS sensor is set up but is offline, or reads 0 or another value that can't
-  be real.
+- LSI and target LSI are unavailable when a TDS sensor is set up but is offline, or reads 0 or another
+  value that can't be real.
+- The `tds` attribute of LSI shows the value that LSI uses, which can be the salt reading.
 
 ## [0.2.0] - 2026-12-23
 
