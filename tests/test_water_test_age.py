@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -27,6 +28,7 @@ from custom_components.poolchem.const import (
     DOMAIN,
     TEST_READINGS,
 )
+from custom_components.poolchem.coordinator import PoolChemCoordinator
 from custom_components.poolchem.diagnostics import async_get_config_entry_diagnostics
 
 TEST_TIME = "sensor.water_test_time"
@@ -409,15 +411,20 @@ async def test_another_sensor_is_not_live(
         },
     )
     assert result["step_id"] == "reconfigure_entities"
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={
-            **{key: value for key, value in entry.data.items() if "_entity" in key},
-            "fc_entity": "input_number.fc",
-        },
-    )
-    assert result["reason"] == "reconfigure_successful"
-    await hass.async_block_till_done()
+    # The update listener reloads the pool. A second reload would be too many.
+    with patch(
+        "custom_components.poolchem.PoolChemCoordinator", wraps=PoolChemCoordinator
+    ) as coordinator:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            user_input={
+                **{key: value for key, value in entry.data.items() if "_entity" in key},
+                "fc_entity": "input_number.fc",
+            },
+        )
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done()
+    assert coordinator.call_count == 1
 
     assert entry.options[CONF_LIVE_READINGS] == ["ph_entity"]
     assert states(hass, [CHLORINE]) == {STATE_UNAVAILABLE}

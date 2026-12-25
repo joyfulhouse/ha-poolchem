@@ -98,7 +98,8 @@
     },
     "abort": {
       "already_configured": "Pool is already configured",
-      "reconfigure_failed": "Failed to reconfigure - entry not found"
+      "reconfigure_failed": "Failed to reconfigure - entry not found",
+      "reconfigure_successful": "The pool was reconfigured"
     }
   },
   "options": {
@@ -280,7 +281,8 @@
           "test_age_unknown": "Test age unknown",
           "test_too_old": "Water test too old",
           "test_time_invalid": "Test time missing or wrong",
-          "reading_missing": "Reading missing"
+          "reading_missing": "Reading missing",
+          "alkalinity_too_low": "Alkalinity too low for the stabilizer level"
         }
       }
     }

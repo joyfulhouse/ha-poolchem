@@ -33,6 +33,7 @@ dose sensor off under **Configure**.
 | Water test too old | The last test is older than the limit | Test the water again |
 | Test time missing or wrong | The test time has no value, or is in the future | Check the entity. If the time is in the future, correct the clock of the test device and test again |
 | Reading missing | A sensor is offline, or its value is not [plausible](CHEMISTRY.md#plausible-readings) | Check the readings in the `unused_readings` attribute |
+| Alkalinity too low for the stabilizer level | Stabilizer and borates make up all of the total alkalinity, so an index can't be calculated. The `not_calculated` attribute says which. The doses still work | Test total alkalinity, stabilizer and borates again |
 | Test age unknown | No test time is set, so readings of any age are used | Set up the [water test age](CONFIGURATION.md#water-test-age) |
 
 ### Acid Dose Is Unavailable
