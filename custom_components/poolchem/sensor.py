@@ -185,6 +185,7 @@ def _reading_status_attrs(data: PoolChemData) -> dict[str, Any]:
     attrs: dict[str, Any] = {
         "unused_readings": data.unused_readings,
         "not_calculated": data.not_calculated,
+        "check_readings": data.check_readings,
     }
     if data.last_tested is not None:
         attrs["last_tested"] = data.last_tested.isoformat()

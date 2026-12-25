@@ -7,13 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade
+
+- **Doses can now disappear.** If the stabilizer and borates readings add up to all of the measured
+  alkalinity or more, at least one reading is wrong. Doses that use these readings are then unavailable:
+  acid, baking soda, and stabilizer or borates if that reading is above 0. They used to be shown, and could
+  be far too high. **Reading Status** gives the reason, and its `check_readings` attribute lists what to test
+  again. In all other cases, doses don't change.
+
 ### Fixed
 
-- Water Balance no longer becomes unknown when only LSI can't be calculated. That happens when
-  stabilizer and borates make up all of the measured alkalinity.
-- **Reading Status** said OK in that case. It now says that the alkalinity is too low, and its
-  `not_calculated` attribute lists the indices. Don't use any dose then, and test again first: at least
-  one of these readings is probably wrong.
+- No dose uses readings that contradict each other. For example, a borates sensor that read 100 ppm in a
+  pool without borates made the acid dose 12 times too high. Most wrong readings still can't be noticed,
+  so test again before a large dose. See
+  [Contradicting Readings](docs/CHEMISTRY.md#contradicting-readings).
+- Water Balance no longer becomes unknown when only LSI can't be calculated.
+- **Reading Status** said OK when an index couldn't be calculated. It now gives the reason, and its
+  `not_calculated` attribute lists the missing indices.
 - **Reconfigure** reloads the integration once instead of twice. Home Assistant 2026.12 logs a warning
   about the old way.
 

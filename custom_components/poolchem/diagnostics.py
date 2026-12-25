@@ -93,6 +93,7 @@ async def async_get_config_entry_diagnostics(
             "reading_status": data.reading_status.value,
             "unused_readings": data.unused_readings,
             "not_calculated": data.not_calculated,
+            "check_readings": data.check_readings,
             "last_tested": data.last_tested.isoformat() if data.last_tested else None,
             "csi": data.csi,
             "lsi": data.lsi,
