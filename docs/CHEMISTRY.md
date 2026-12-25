@@ -188,29 +188,34 @@ purpose: they catch sensor faults, they are not targets.
 | Salt, TDS | 1 ppm | 40000 ppm | Just above seawater (about 35000 ppm) |
 | Borates | 0 ppm | 120 ppm | 1.5 times the SpinTouch test range (80 ppm) |
 
-Two faults can't be detected:
+Some faults can't be detected:
 
 - A free chlorine, cyanuric acid or borates reading of 0 can be real, so it is used.
+- A wrong reading within these limits is used, unless it [contradicts the others](#contradicting-readings).
 - Old readings are used unless you set up the [water test age](CONFIGURATION.md#water-test-age). Test
   the water again before dosing.
 
 ## Contradicting Readings
 
 Stabilizer and borates are part of total alkalinity. How much they add depends on pH. If they add up to
-all of the measured alkalinity or more, at least one of these readings is wrong. A dose based on it can be
-far too high: a borates reading of 100 ppm in a pool without borates can make the acid dose 12 times too high.
-
-These doses are then unavailable:
+all of the measured alkalinity or more, at least one of these readings is wrong. CSI can't be calculated
+then, and these doses are unavailable:
 
 | Dose | Uses | Unavailable |
 |------|------|-------------|
 | Acid | pH, total alkalinity, borates | Always |
 | Baking soda | Total alkalinity | Always |
 | Stabilizer | Cyanuric acid | When the cyanuric acid reading is above 0 |
-| Borates | Borates | When the borates reading is above 0 and CSI can't be calculated |
+| Borates | Borates | When the borates reading is above 0 |
 
-The chlorine, calcium and salt doses don't use these readings and stay available. **Reading Status** says
-so, and its `check_readings` attribute lists the readings to test again.
+The chlorine, calcium and salt doses don't use these readings, so they stay available. The
+`check_readings` attribute of **Reading Status** lists the readings to test again. If the new results are the
+same, have the water tested with another kit or at a pool store before you add anything.
+
+**Most wrong readings are not noticed this way.** Only readings that can't fit together at all are. For
+example, a borates sensor reads 100 ppm in a pool without borates, at pH 8.2. At a total alkalinity of 50 ppm
+there is no acid dose. At 80 ppm the readings could be right, so the acid dose is shown, although it is 8 times
+too high. Before a large dose, test again to confirm the readings. Then add it in parts and test in between.
 
 ## Temperature Effects
 

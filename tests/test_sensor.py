@@ -354,15 +354,19 @@ async def test_too_little_alkalinity_is_explained(
     assert values["water_balance"] == balance
     for key in ("target_csi", "target_lsi"):
         assert values[key] != "unavailable"
+    # LSI alone doesn't prove that a reading is wrong, so the doses stay
+    contradicting = "CSI" in not_calculated
     for key in ("baking_soda_dose", "acid_dose"):
-        assert values[key] == "unavailable"
+        assert (values[key] == "unavailable") == contradicting
 
     # No test time is set up here, but this explains the missing values
     assert values["reading_status"] == "alkalinity_too_low"
     status = states["reading_status"]
     assert status is not None
     assert status.attributes["not_calculated"] == not_calculated
-    assert status.attributes["check_readings"] == ["pH", "TA", "CYA"]
+    assert status.attributes["check_readings"] == (
+        ["pH", "TA", "CYA"] if contradicting else []
+    )
 
 
 DOSES = ["acid", "baking_soda", "stabilizer", "borates", "chlorine", "calcium", "salt"]
@@ -383,6 +387,8 @@ DOSES = ["acid", "baking_soda", "stabilizer", "borates", "chlorine", "calcium", 
             [*DOSES[:2], "borates", "calcium"],
         ),
         ({"ph": "0", "cya": "170"}, ["TA", "CYA", "borates"], DOSES[:4]),
+        # Acidic water with a lot of CYA is real, and needs the baking soda. LSI fails.
+        ({"ph": "6.5", "ta": "20", "cya": "100", "borates": "0"}, [], []),
         # Without a pH reading, the others fit together at a usual pH
         ({"ph": "0"}, [], ["acid"]),
     ],
@@ -417,10 +423,11 @@ async def test_no_dose_from_contradicting_readings(
     assert len(values) == len(DOSES)
     unavailable = {key for key, value in values.items() if value == "unavailable"}
     assert unavailable == set(hidden)
-    if not hidden:
+    if changed == {"borates": "0"}:
         assert float(values["acid"]) == pytest.approx(14, abs=0.5)
 
     status = hass.states.get("sensor.test_pool_reading_status")
     assert status is not None
-    assert (status.state == "alkalinity_too_low") == bool(check)
+    if check:
+        assert status.state == "alkalinity_too_low"
     assert status.attributes["check_readings"] == check

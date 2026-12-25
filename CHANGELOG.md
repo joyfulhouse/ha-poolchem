@@ -9,20 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade
 
-- **Doses can now disappear.** When the alkalinity reading is too low for the stabilizer and borates
-  readings, at least one of them is wrong. The acid and baking soda doses are then unavailable, and so are the
-  stabilizer and borates doses if their reading is involved. They used to be shown, and could be far too
-  high. **Reading Status** gives the reason, and its `check_readings` attribute lists what to test again.
-  Doses for other readings don't change.
+- **Doses can now disappear.** If the stabilizer and borates readings add up to all of the measured
+  alkalinity or more, at least one reading is wrong. Doses that use these readings are then unavailable:
+  acid, baking soda, and stabilizer or borates if that reading is above 0. They used to be shown, and could
+  be far too high. **Reading Status** gives the reason, and its `check_readings` attribute lists what to test
+  again. In all other cases, doses don't change.
 
 ### Fixed
 
-- No dose uses readings that contradict each other. For example, a borates reading of 100 ppm in a pool
-  without borates could make the acid dose 12 times too high. See
+- No dose uses readings that contradict each other. For example, a borates sensor that read 100 ppm in a
+  pool without borates made the acid dose 12 times too high. Most wrong readings still can't be noticed,
+  so test again before a large dose. See
   [Contradicting Readings](docs/CHEMISTRY.md#contradicting-readings).
-- Water Balance no longer becomes unknown when only LSI can't be calculated, because the alkalinity
-  is too low for the stabilizer.
-- **Reading Status** said OK in these cases. Its `not_calculated` attribute lists the missing indices.
+- Water Balance no longer becomes unknown when only LSI can't be calculated.
+- **Reading Status** said OK when an index couldn't be calculated. It now gives the reason, and its
+  `not_calculated` attribute lists the missing indices.
 - **Reconfigure** reloads the integration once instead of twice. Home Assistant 2026.12 logs a warning
   about the old way.
 
