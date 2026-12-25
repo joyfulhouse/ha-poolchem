@@ -308,3 +308,53 @@ async def test_ph_drops_to_zero_and_comes_back(
     balance = hass.states.get("sensor.test_pool_water_balance")
     assert balance is not None
     assert balance.state != "unknown"
+
+
+@pytest.mark.parametrize(
+    ("cya", "not_calculated", "balance"),
+    [
+        ("155", ["LSI"], "severely_corrosive"),
+        ("170", ["CSI", "LSI"], "unknown"),
+    ],
+)
+async def test_too_little_alkalinity_is_explained(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+    cya: str,
+    not_calculated: list[str],
+    balance: str,
+) -> None:
+    """CYA can make up all of the alkalinity. Only the affected indices are missing."""
+    hass.states.async_set("sensor.pool_ta", "50")
+    hass.states.async_set("sensor.pool_cya", cya)
+    entry = MockConfigEntry(domain=DOMAIN, data=mock_config_entry_data, options={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    states = {
+        key: hass.states.get(f"sensor.test_pool_{key}")
+        for key in (
+            "csi",
+            "lsi",
+            "water_balance",
+            "target_csi",
+            "target_lsi",
+            "baking_soda_dose",
+            "acid_dose",
+            "reading_status",
+        )
+    }
+    values = {key: state.state for key, state in states.items() if state is not None}
+    assert (values["csi"] == "unavailable") == ("CSI" in not_calculated)
+    assert values["lsi"] == "unavailable"
+    assert values["water_balance"] == balance
+    for key in ("target_csi", "target_lsi", "baking_soda_dose", "acid_dose"):
+        assert values[key] != "unavailable"
+
+    # No test time is set up here, but this explains the missing values
+    assert values["reading_status"] == "alkalinity_too_low"
+    status = states["reading_status"]
+    assert status is not None
+    assert status.attributes["not_calculated"] == not_calculated

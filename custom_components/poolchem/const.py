@@ -112,6 +112,7 @@ class ReadingStatus(StrEnum):
     TEST_TOO_OLD = "test_too_old"
     TEST_TIME_INVALID = "test_time_invalid"  # Missing, or in the future
     READING_MISSING = "reading_missing"  # Offline or not plausible
+    ALKALINITY_TOO_LOW = "alkalinity_too_low"  # An index can't be calculated
 
 
 # CSI thresholds for water balance state (TFP methodology)

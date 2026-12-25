@@ -182,7 +182,10 @@ def _target_water_balance_attrs(data: PoolChemData) -> dict[str, Any]:
 
 def _reading_status_attrs(data: PoolChemData) -> dict[str, Any]:
     """Get the reasons why values are not shown."""
-    attrs: dict[str, Any] = {"unused_readings": data.unused_readings}
+    attrs: dict[str, Any] = {
+        "unused_readings": data.unused_readings,
+        "not_calculated": data.not_calculated,
+    }
     if data.last_tested is not None:
         attrs["last_tested"] = data.last_tested.isoformat()
     if data.test_valid_until is not None:

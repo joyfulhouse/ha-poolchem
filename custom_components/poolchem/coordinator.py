@@ -28,6 +28,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from pypoolchem import (
+    CalculationError,
     ChemicalType,
     WaterChemistry,
     calculate_alkalinity_dose,
@@ -182,6 +183,7 @@ class PoolChemData:
     # Whether the readings can be used
     reading_status: ReadingStatus = ReadingStatus.OK
     unused_readings: list[str] = field(default_factory=list)
+    not_calculated: list[str] = field(default_factory=list)
     last_tested: datetime | None = None
     test_valid_until: datetime | None = None
 
@@ -523,9 +525,16 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                 has_tds = CONF_TDS_ENTITY not in unused
 
                 # Calculate water balance indices
-                data.csi = calculate_csi(water)
-                data.lsi = calculate_lsi(water) if has_tds else None
-                data.balance_state = self._determine_balance_state(data.csi)
+                data.csi = self._index("CSI", calculate_csi, water, data)
+                if has_tds:
+                    data.lsi = self._index("LSI", calculate_lsi, water, data)
+                if data.csi is not None:
+                    data.balance_state = self._determine_balance_state(data.csi)
+                if data.not_calculated and data.reading_status in (
+                    ReadingStatus.OK,
+                    ReadingStatus.TEST_AGE_UNKNOWN,
+                ):
+                    data.reading_status = ReadingStatus.ALKALINITY_TOO_LOW
 
                 # Calculate target water balance (what CSI/LSI would be with targets)
                 target_water = WaterChemistry(
@@ -542,11 +551,21 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     if self._entity_map.get(CONF_BORATES_ENTITY)
                     else DEFAULT_BORATES,
                 )
-                data.target_csi = calculate_csi(target_water)
-                data.target_lsi = calculate_lsi(target_water) if has_tds else None
-                data.target_balance_state = self._determine_balance_state(
-                    data.target_csi
+                data.target_csi = self._index(
+                    "target CSI", calculate_csi, target_water, data
                 )
+                if has_tds:
+                    data.target_lsi = self._index(
+                        "target LSI", calculate_lsi, target_water, data
+                    )
+                if data.target_csi is not None:
+                    data.target_balance_state = self._determine_balance_state(
+                        data.target_csi
+                    )
+                if data.not_calculated:
+                    errors.append(
+                        f"Alkalinity too low for: {', '.join(data.not_calculated)}"
+                    )
 
             except Exception as err:
                 errors.append(f"Water balance calculation failed: {err}")
@@ -631,6 +650,24 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             return None
 
         return self._plausible(key, value)
+
+    def _index(
+        self,
+        name: str,
+        calculate: Callable[[WaterChemistry], float],
+        water: WaterChemistry,
+        data: PoolChemData,
+    ) -> float | None:
+        """Calculate one index, so that the others still work if it fails.
+
+        It fails when CYA and borates make up all of the total alkalinity.
+        """
+        try:
+            return calculate(water)
+        except CalculationError as err:
+            _LOGGER.debug("%s can't be calculated: %s", name, err)
+            data.not_calculated.append(name)
+            return None
 
     def _determine_balance_state(self, csi: float) -> WaterBalanceState:
         """Determine water balance state from CSI using TFP thresholds."""

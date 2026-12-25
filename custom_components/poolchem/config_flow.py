@@ -253,12 +253,17 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
                 if self._data.get(key) and self._data[key] == old.get(key)
             ]
 
-            # Update the config entry
-            return self.async_update_reload_and_abort(
-                self._reconfigure_entry,  # type: ignore[arg-type]
-                data=self._data,
-                options=self._options,
+            # The update listener reloads the entry. It only exists while the entry is
+            # loaded.
+            entry = self._reconfigure_entry
+            assert entry is not None
+            has_listener = bool(entry.update_listeners)
+            self.hass.config_entries.async_update_entry(
+                entry, data=self._data, options=self._options
             )
+            if not has_listener:
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_abort(reason="reconfigure_successful")
 
         current = self._data
         sensor_selector = EntitySelector(SOURCE_ENTITY_CONFIG)
