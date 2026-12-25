@@ -36,8 +36,8 @@ dose sensor off under **Configure**.
 | Alkalinity too low for the stabilizer and borates | Together they make up all of the measured total alkalinity, so an index can't be calculated. At least one of these readings is probably wrong. The `not_calculated` attribute lists the missing indices | **Don't use any dose**, although doses are still shown. Test total alkalinity, stabilizer and borates again first |
 | Test age unknown | No test time is set, so readings of any age are used | Set up the [water test age](CONFIGURATION.md#water-test-age) |
 
-If `not_calculated` lists only target indices, your readings are fine. The target alkalinity is too low for
-the target stabilizer and borates.
+If `not_calculated` lists only target indices, the reason is your targets, not your readings: the target
+alkalinity is too low for the target stabilizer and borates.
 
 ### Acid Dose Is Unavailable
 
