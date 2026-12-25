@@ -19,11 +19,13 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.poolchem.const import (
     CONF_ACID_TYPE,
     CONF_CHLORINE_TYPE,
+    CONF_POOL_TYPE,
     DOMAIN,
     SENSOR_CSI,
     SENSOR_FC_CYA_RATIO,
     SENSOR_LSI,
     SENSOR_WATER_BALANCE,
+    PoolType,
     WaterBalanceState,
 )
 
@@ -350,11 +352,75 @@ async def test_too_little_alkalinity_is_explained(
     assert (values["csi"] == "unavailable") == ("CSI" in not_calculated)
     assert values["lsi"] == "unavailable"
     assert values["water_balance"] == balance
-    for key in ("target_csi", "target_lsi", "baking_soda_dose", "acid_dose"):
+    for key in ("target_csi", "target_lsi"):
         assert values[key] != "unavailable"
+    for key in ("baking_soda_dose", "acid_dose"):
+        assert values[key] == "unavailable"
 
     # No test time is set up here, but this explains the missing values
     assert values["reading_status"] == "alkalinity_too_low"
     status = states["reading_status"]
     assert status is not None
     assert status.attributes["not_calculated"] == not_calculated
+    assert status.attributes["check_readings"] == ["pH", "TA", "CYA"]
+
+
+DOSES = ["acid", "baking_soda", "stabilizer", "borates", "chlorine", "calcium", "salt"]
+
+
+@pytest.mark.parametrize(
+    ("changed", "check", "hidden"),
+    [
+        # Borates sensor reads 100 in a pool without borates: 12 times too much acid
+        ({}, ["pH", "TA", "borates"], ["acid", "baking_soda", "borates"]),
+        ({"borates": "0"}, [], []),
+        ({"cya": "30"}, ["pH", "TA", "CYA", "borates"], DOSES[:4]),
+        ({"borates": "0", "cya": "170"}, ["pH", "TA", "CYA"], DOSES[:3]),
+        # No index is calculated here, but the readings still contradict each other
+        (
+            {"ch": "unavailable"},
+            ["pH", "TA", "borates"],
+            [*DOSES[:2], "borates", "calcium"],
+        ),
+        ({"ph": "0", "cya": "170"}, ["TA", "CYA", "borates"], DOSES[:4]),
+        # Without a pH reading, the others fit together at a usual pH
+        ({"ph": "0"}, [], ["acid"]),
+    ],
+)
+async def test_no_dose_from_contradicting_readings(
+    hass: HomeAssistant,
+    mock_source_entities: None,
+    mock_config_entry_data: dict[str, Any],
+    changed: dict[str, str],
+    check: list[str],
+    hidden: list[str],
+) -> None:
+    """A dose is hidden if it uses a reading that can't be right with the others."""
+    readings = {"ph": "8.2", "ta": "50", "cya": "0", "borates": "100", **changed}
+    for key, value in readings.items():
+        hass.states.async_set(f"sensor.pool_{key}", value)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={**mock_config_entry_data, CONF_POOL_TYPE: PoolType.SALTWATER},
+        options={
+            "target_ph": 7.5,
+            "enable_dose_salt": True,
+            "enable_dose_borates": True,
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    doses = {key: hass.states.get(f"sensor.test_pool_{key}_dose") for key in DOSES}
+    values = {key: state.state for key, state in doses.items() if state is not None}
+    assert len(values) == len(DOSES)
+    unavailable = {key for key, value in values.items() if value == "unavailable"}
+    assert unavailable == set(hidden)
+    if not hidden:
+        assert float(values["acid"]) == pytest.approx(14, abs=0.5)
+
+    status = hass.states.get("sensor.test_pool_reading_status")
+    assert status is not None
+    assert (status.state == "alkalinity_too_low") == bool(check)
+    assert status.attributes["check_readings"] == check

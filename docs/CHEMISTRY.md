@@ -194,6 +194,24 @@ Two faults can't be detected:
 - Old readings are used unless you set up the [water test age](CONFIGURATION.md#water-test-age). Test
   the water again before dosing.
 
+## Contradicting Readings
+
+Stabilizer and borates are part of total alkalinity. How much they add depends on pH. If they add up to
+all of the measured alkalinity or more, at least one of these readings is wrong. A dose based on it can be
+far too high: a borates reading of 100 ppm in a pool without borates can make the acid dose 12 times too high.
+
+These doses are then unavailable:
+
+| Dose | Uses | Unavailable |
+|------|------|-------------|
+| Acid | pH, total alkalinity, borates | Always |
+| Baking soda | Total alkalinity | Always |
+| Stabilizer | Cyanuric acid | When the cyanuric acid reading is above 0 |
+| Borates | Borates | When the borates reading is above 0 and CSI can't be calculated |
+
+The chlorine, calcium and salt doses don't use these readings and stay available. **Reading Status** says
+so, and its `check_readings` attribute lists the readings to test again.
+
 ## Temperature Effects
 
 Temperature affects:

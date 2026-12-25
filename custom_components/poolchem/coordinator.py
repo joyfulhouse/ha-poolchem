@@ -184,12 +184,54 @@ class PoolChemData:
     reading_status: ReadingStatus = ReadingStatus.OK
     unused_readings: list[str] = field(default_factory=list)
     not_calculated: list[str] = field(default_factory=list)
+    check_readings: list[str] = field(default_factory=list)
     last_tested: datetime | None = None
     test_valid_until: datetime | None = None
 
     # Metadata
     last_updated: datetime | None = None
     errors: list[str] | None = None
+
+
+def contradicting_readings(
+    ph: float | None, ta: float | None, cya: float | None, borates: float | None
+) -> list[str]:
+    """Return the readings that can't all be right, or an empty list.
+
+    CYA and borates are part of total alkalinity. How much they add depends on pH. If
+    they leave no carbonate alkalinity, at least one of these readings is wrong.
+    pypoolchem refuses to calculate an index then, whatever the other readings are.
+    LSI doesn't use borates.
+    """
+    if ta is None:
+        return []
+
+    def fails(calculate: Callable[..., float], **readings: float) -> bool:
+        try:
+            calculate(
+                # Without a pH reading, see if the others fit together at a usual pH
+                ph=DEFAULT_TARGET_PH if ph is None else ph,
+                total_alkalinity=ta,
+                cyanuric_acid=cya or 0,
+                # Any value: these don't affect the alkalinity
+                temperature_f=80,
+                calcium_hardness=300,
+                **readings,
+            )
+        except CalculationError:
+            return True
+        return False
+
+    csi_fails = fails(calculate_csi, borates=borates or 0)
+    if not csi_fails and not fails(calculate_lsi):
+        return []
+    involved = {
+        CONF_PH_ENTITY: ph is not None,
+        CONF_TA_ENTITY: True,
+        CONF_CYA_ENTITY: bool(cya),
+        CONF_BORATES_ENTITY: bool(borates) and csi_fails,
+    }
+    return [key for key, is_involved in involved.items() if is_involved]
 
 
 class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
@@ -491,11 +533,16 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             if value is None and (key in REQUIRED_ENTITIES or self._entity_map.get(key))
         ]
         data.unused_readings = [READING_NAMES[key] for key in unused]
-        data.reading_status = (
-            ReadingStatus.READING_MISSING
-            if unused and not test_rejected
-            else test_status
-        )
+        data.reading_status = test_status
+        contradicting = contradicting_readings(ph, ta, cya_reading, borates_reading)
+        if contradicting:
+            data.check_readings = [READING_NAMES[key] for key in contradicting]
+            errors.append(f"Readings contradict: {', '.join(data.check_readings)}")
+        if not test_rejected:
+            if contradicting:
+                data.reading_status = ReadingStatus.ALKALINITY_TOO_LOW
+            elif unused:
+                data.reading_status = ReadingStatus.READING_MISSING
         # The indices don't use free chlorine. Only LSI uses TDS.
         missing = [
             READING_NAMES[key]
@@ -530,11 +577,6 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
                     data.lsi = self._index("LSI", calculate_lsi, water, data)
                 if data.csi is not None:
                     data.balance_state = self._determine_balance_state(data.csi)
-                if data.not_calculated and data.reading_status in (
-                    ReadingStatus.OK,
-                    ReadingStatus.TEST_AGE_UNKNOWN,
-                ):
-                    data.reading_status = ReadingStatus.ALKALINITY_TOO_LOW
 
                 # Calculate target water balance (what CSI/LSI would be with targets)
                 target_water = WaterChemistry(
@@ -585,17 +627,18 @@ class PoolChemCoordinator(DataUpdateCoordinator[PoolChemData]):
             data.fc_cya_ratio = None
             data.fc_is_adequate = fc > 0
 
-        # Calculate dosing recommendations
+        # Calculate dosing recommendations. A reading that contradicts others may be
+        # wrong, so no dose uses it.
         self._calculate_doses(
             data,
             temp_f,
-            ph,
+            None if CONF_PH_ENTITY in contradicting else ph,
             fc,
-            ta,
+            None if CONF_TA_ENTITY in contradicting else ta,
             ch,
-            cya_reading,
+            None if CONF_CYA_ENTITY in contradicting else cya_reading,
             salt_reading,
-            borates_reading,
+            None if CONF_BORATES_ENTITY in contradicting else borates_reading,
         )
 
         data.errors = errors if errors else None
