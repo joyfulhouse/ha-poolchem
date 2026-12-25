@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Final
 
 DOMAIN: Final = "poolchem"
-VERSION: Final = "0.3.0"
+VERSION: Final = "0.3.1"
 
 # Config entry keys - Pool configuration
 CONF_POOL_NAME: Final = "pool_name"

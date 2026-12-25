@@ -1,6 +1,6 @@
 [project]
 name = "ha-poolchem"
-version = "0.3.0"
+version = "0.3.1"
 description = "Home Assistant custom integration for pool water chemistry analysis and dosing recommendations"
 readme = "README.md"
 license = "MIT"

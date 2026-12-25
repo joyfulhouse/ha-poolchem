@@ -428,6 +428,6 @@ async def test_no_dose_from_contradicting_readings(
 
     status = hass.states.get("sensor.test_pool_reading_status")
     assert status is not None
-    if check:
-        assert status.state == "alkalinity_too_low"
+    lsi_fails = "LSI" in status.attributes["not_calculated"]
+    assert (status.state == "alkalinity_too_low") == (bool(check) or lsi_fails)
     assert status.attributes["check_readings"] == check
