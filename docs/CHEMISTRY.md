@@ -210,7 +210,8 @@ then, and these doses are unavailable:
 
 The chlorine, calcium and salt doses don't use these readings, so they stay available. The
 `check_readings` attribute of **Reading Status** lists the readings to test again. If the new results are the
-same, have the water tested with another kit or at a pool store before you add anything.
+same, have the water tested with another kit or at a pool store before you add a chemical whose dose is
+unavailable.
 
 **Most wrong readings are not noticed this way.** Only readings that can't fit together at all are. For
 example, a borates sensor reads 100 ppm in a pool without borates, at pH 8.2. At a total alkalinity of 50 ppm

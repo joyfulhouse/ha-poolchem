@@ -36,7 +36,7 @@ The stabilizer and borates doses are also unavailable when the readings
 | Water test too old | The last test is older than the limit | Test the water again |
 | Test time missing or wrong | The test time has no value, or is in the future | Check the entity. If the time is in the future, correct the clock of the test device and test again |
 | Reading missing | A sensor is offline, or its value is not [plausible](CHEMISTRY.md#plausible-readings) | Check the readings in the `unused_readings` attribute |
-| Alkalinity too low for the stabilizer and borates | An index can't be calculated. The `not_calculated` attribute says which. If `check_readings` lists readings, they [contradict each other](CHEMISTRY.md#contradicting-readings): at least one is wrong, and the doses that use them are unavailable | Test the readings in `check_readings` again. If it is empty, only LSI is affected: use CSI |
+| Alkalinity too low for the stabilizer and borates | CSI, LSI or both can't be calculated. If `check_readings` lists readings, they [contradict each other](CHEMISTRY.md#contradicting-readings): at least one is wrong, and the doses that use them are unavailable | Test the readings in `check_readings` again. If it is empty, only LSI is affected: use CSI |
 | Test age unknown | No test time is set, so readings of any age are used | Set up the [water test age](CONFIGURATION.md#water-test-age) |
 
 If `not_calculated` lists only target indices, the reason is your targets, not your readings: the target
