@@ -257,10 +257,11 @@ class PoolChemConfigFlow(HAConfigFlow, domain=DOMAIN):
             # loaded.
             entry = self._reconfigure_entry
             assert entry is not None
+            has_listener = bool(entry.update_listeners)
             self.hass.config_entries.async_update_entry(
                 entry, data=self._data, options=self._options
             )
-            if not entry.update_listeners:
+            if not has_listener:
                 self.hass.config_entries.async_schedule_reload(entry.entry_id)
             return self.async_abort(reason="reconfigure_successful")
 

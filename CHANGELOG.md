@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Water Balance no longer becomes unknown when only LSI can't be calculated. That happens when the
-  stabilizer level is very high for the total alkalinity.
+- Water Balance no longer becomes unknown when only LSI can't be calculated. That happens when
+  stabilizer and borates make up all of the measured alkalinity.
 - **Reading Status** said OK in that case. It now says that the alkalinity is too low, and its
-  `not_calculated` attribute lists the indices.
+  `not_calculated` attribute lists the indices. Don't use any dose then, and test again first: at least
+  one of these readings is probably wrong.
 - **Reconfigure** reloads the integration once instead of twice. Home Assistant 2026.12 logs a warning
   about the old way.
 

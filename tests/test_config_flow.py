@@ -318,6 +318,9 @@ async def test_reconfigure_flow(
     assert entry.data[CONF_SALT_ENTITY] == "sensor.pool_salt"
     # Options should be preserved
     assert entry.options[CONF_ACID_TYPE] == DEFAULT_ACID_TYPE
+    # The pool was not loaded before, so nothing else would load it
+    await hass.async_block_till_done()
+    assert entry.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_options_flow_preserves_existing_settings(
